@@ -31,6 +31,8 @@ git config --global user.email "你的提交邮箱"
 
 3. 选一个存放项目的位置。克隆完成后点 **Open（打开）**。以后直接用 VS Code 打开这个项目文件夹即可。
 
+如果克隆时报超时或连不上服务器，先看第六节。
+
 ## 三、从最新的主分支建自己的分支
 
 1. 先保存手头的文件。如果左侧 **源代码管理** 还有未提交的修改，先在原分支处理好，再切换分支。
@@ -63,34 +65,48 @@ git config --global user.email "你的提交邮箱"
 
 ## 六、连不上 GitHub 时再看这里
 
-如果克隆和推送都正常，可以跳过代理设置。若你已经在用代理客户端，从客户端设置里查实际的 **HTTP** 或 **Mixed（混合）** 本地端口。这个端口不一定是四位数，以软件显示为准。
+**先确认是连接问题还是权限问题。** 在浏览器登录 GitHub，打开这个仓库。如果 GitHub 首页也打不开，先检查网络。如果首页能打开，但仓库页面显示 404，先核对仓库地址和登录账号，请管理员确认你的访问权限。浏览器能打开仓库时，仍可以用下面的命令单独检查 Git，因为两者用的代理设置可能不同。
 
-在 VS Code 的终端执行下面这行，把 `端口号` 换成实际数字。这项设置只让 Git 在通过 HTTPS 访问 GitHub 时使用这个代理。
+在 VS Code 选 **终端 → 新建终端**，运行下面的命令。它只读取仓库信息。看到一串提交编号和 `HEAD`，说明 Git 已经能访问这个仓库，可以继续克隆。能读取仓库后如果只有推送失败，优先检查账号的写入权限和当前分支。
 
 ```bash
-git config --global http.https://github.com.proxy http://127.0.0.1:端口号
+git ls-remote https://github.com/Eleven-Madison/creative_programming.git HEAD
 ```
 
-换了端口就用新数字再执行一次。要移除上面这项设置，运行：
+### Git 超时，而且你已经在用本地代理
+
+1. 打开代理客户端，从设置里找到它实际显示的 **HTTP** 或 **Mixed（混合）** 端口，并保持客户端运行。如果只有 SOCKS 端口，下面的 HTTP 写法不适用。
+2. 在 VS Code 终端运行这一行，把 `xxxx` 换成自己的端口。这个例子适用于代理地址是 `127.0.0.1` 的情况。设置只影响 Git 通过 HTTPS 访问 `github.com`；Git 的配置项名是 `http.proxy`，HTTPS 仓库也用它。
+
+```bash
+git config --global http.https://github.com.proxy http://127.0.0.1:xxxx
+```
+
+3. 再运行一次上面的 `git ls-remote`。如果报 `Failed to connect to 127.0.0.1`，检查客户端是否正在运行，以及端口是否填对。换端口后，用新数字重新执行第 2 步。
+
+### 不再用代理，或怀疑 Git 还在用旧端口
+
+用下面这行查看 Git 配置里与这个仓库地址匹配的代理。输出为空时，如果报错仍指向代理，也可能是终端环境变量或这个仓库的远程配置设了代理。
+
+```bash
+git config --get-urlmatch http.proxy https://github.com/Eleven-Madison/creative_programming.git
+```
+
+如果你已经不再用代理，可以撤销本节添加的 GitHub 专用设置，再运行 `git ls-remote`。
 
 ```bash
 git config --global --unset http.https://github.com.proxy
 ```
-## 六、通用情况处理
+
+如果撤销后，上面的查询仍显示旧端口，检查是否曾按旧教程设置过通用的 `http.proxy`。确认它是你之前设置的、其他仓库也不再需要它时，可以运行 `git config --global --unset http.proxy`。然后再用 `git ls-remote` 测一次。
+
+## 七、其他常见报错
+
 | 遇到的情况 | 怎么处理 |
 | --- | --- |
 | 提示找不到 `git` | 确认 Windows 已安装 Git，再重启 VS Code。 |
-| 提示连不上 `127.0.0.1`，或克隆、推送超时 | 检查网络。如果设过代理，确认客户端正在运行、本地端口填对了。 |
 | 提示 `Permission denied`、`403`，或私有仓库显示找不到 | 核对登录的 GitHub 账号和仓库地址，确认已接受协作者邀请并有写入权限。 |
 | 推送时提示主分支受保护 | 如果已经在本地 `main` 提交，直接从当前位置创建自己的新分支，提交会跟过来。发布新分支，再按第五节开 PR。如果本地 `main` 后续提示分支已分叉，请找组员一起把它和远端 `main` 对齐。 |
 | 推送自己的分支时显示 `non-fast-forward` | 远端分支有本地没有的提交。先确认远端分支是自己的，再在这个分支上拉取。出现冲突时请找组员一起处理，避免强制推送。 |
 | GitHub 找不到自己的分支 | 回到 VS Code 确认左下角是自己的分支，并且已经提交并成功点过 **Publish Branch**。 |
 | PR 显示 `There isn’t anything to compare` 或没有你的改动 | 检查 `base` 是 `main`，`compare` 是自己的分支，再确认最新提交已推送。 |
-| 现象 | 原因 | 解决 |
-|---|---|---|
-| 推送/克隆卡住、超时、`Failure when receiving data` | 端口不对或梯子没开 | 确认梯子已连接，重新核对端口并 set |
-| `Failed to connect 127.0.0.1:xxxx` | 配置的端口没有程序在跑 | 端口号填错，或梯子没开系统代理 |
-| `command not found: git` | Git 没装好/没重启 | 重装 Git，重启 VS Code |
-| `Permission ... denied` | 没登录或没权限 | 重新 Sign in with GitHub |
-| `non-fast-forward / rejected` | 远端有别人新提交 | 先 Pull 同步，不要随便 force |
-| 终端卡住没反应 | 网络干等 | `Ctrl + C` 中断，查代理后重试 |
