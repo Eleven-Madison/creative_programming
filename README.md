@@ -1,137 +1,91 @@
-# Windows 小白手册（VS Code 全程版 · 代理通用）
+# 小白手册（Windows + VS Code）
 
-> 原则：**除了装软件，其余操作都在 VS Code 里点**。不管你用什么梯子（Clash、v2rayN、SakuraCat、小飞机……），代理只认一件事——**你软件里的本地端口号**。
+这份手册适合第一次给 `creative_programming` 仓库交代码的同学。平时在 VS Code 里改文件、提交和上传，最后去 GitHub 网页发起合并请求。
 
----
-
-## 一、先装 Git（系统里装一次，VS Code 本身不带 Git）
-
-1. 打开 <https://git-scm.com/download/win> 下载并安装
-2. 安装选项基本一路 **Next**，两个画面保持默认即可：
-   - 默认编辑器选 **Use Visual Studio Code**
-   - PATH 选 **Git from the command line and also from 3rd-party software**
-   - 换行符保持默认 **Checkout Windows-style...**
-3. 装完**重启 VS Code**
-
----
-
-## 二、在 VS Code 里登录 GitHub
-
-1. 打开 VS Code，左侧扩展图标，搜索安装 **GitHub Pull Requests and Issues**（官方）
-2. 点左下角**账户图标 → Sign in with GitHub**
-3. 浏览器弹出后点 **Authorize Visual-Studio-Code**
-4. 左下角出现你的 GitHub 头像 = 登录成功
-5. 然后按 `` Ctrl+` `` 打开终端，把下面两条里的名字和邮箱换成你自己的 GitHub 用户名和注册邮箱，逐条回车：
-
-```bash
-git config --global user.name "你的GitHub用户名"
-git config --global user.email "你的GitHub注册邮箱"
-```
-
-**确认：**
-- 输入 `git --version` 能看到 `git version 2.xx`，说明 Git 装好了。
-- 输入 `git config --global --list` 能看到你刚填的 `user.name` 和 `user.email`，说明身份配置成功。
-
----
-
-## 三、代理通用设置（重点：每个人先找自己的端口）
-
-### 第 1 步：打开你的梯子并连接
-
-- 选节点 → 连接 → 打开「**系统代理 / Set as system proxy**」开关
-- 保持梯子一直开着
-
-### 第 2 步：找到你这款梯子的本地端口
-
-在梯子的 **设置 / Settings** 里，找带这些词的数字：**端口 / Port / HTTP / Mixed / 本地 / Local**，记下 `127.0.0.1:` 后面的 4 位数字。
-
-常见默认端口对照（仅供参考，**以你软件实际显示为准**）：
-
-| 梯子软件 | 常见本地端口 |
-|---|---|
-| Clash / Clash Verge / Mihomo 系列 | `7890` |
-| v2rayN | `10809` |
-| SakuraCat 及其它机场客户端 | 设置里查看，不固定 |
-| 其它客户端 | 设置里查看，不固定 |
-
-### 第 3 步：在 VS Code 终端告诉 Git 这个端口
-
-1. VS Code 按 **`Ctrl + ` `** 打开内置终端（右上角 `⌄` 可选 **Git Bash**）
-2. 执行两条（把 `XXXX` 换成你自己的端口）：
-
-```bash
-git config --global http.proxy http://127.0.0.1:XXXX
-git config --global https.proxy http://127.0.0.1:XXXX
-```
-
-3. 验证（能显示出地址就对了）：
-
-```bash
-git config --global --get http.proxy
-```
-
-> 换了梯子或端口变了：直接重新执行上面两条 set 即可（会自动覆盖）；想彻底取消就用：
+> **主分支 `main` 已开启合并保护。** 每个人都在自己的分支上改文件和上传，再向 `main` 发起合并请求（Pull Request，简称 PR），由有合并权限的人按仓库规则审核并合并。
 >
-> ```bash
-> git config --global --unset http.proxy
-> git config --global --unset https.proxy
-> ```
+> 每次交作业或做一个新任务：**更新 `main` → 建自己的分支 → 改文件 → 提交 → 上传自己的分支 → 开 PR。**
 
----
+## 一、第一次准备
 
-## 四、在 VS Code 里克隆仓库（纯界面，不用敲命令）
+1. [下载并安装 Windows 版 Git](https://git-scm.com/download/win)。大部分选项保留默认即可。看到 PATH 设置时，选 **Git from the command line and also from 3rd-party software**。装好后重启 VS Code。
+2. 在浏览器登录 GitHub。如果仓库管理员发了协作者邀请，先接受邀请，这样才有权限把自己的分支上传到这个仓库。
+3. 在 VS Code 顶部菜单选 **终端 → 新建终端**，逐条输入下面的命令，每输一行按一次回车。第二、三行的名字和邮箱换成你自己的。邮箱可以填 GitHub 已验证的邮箱，或者 [GitHub 邮箱设置](https://github.com/settings/emails) 里显示的 `noreply` 地址。
 
-1. 按 **`Ctrl + Shift + P`** 打开命令面板
-2. 输入并点选 **Git: Clone（克隆）**
-3. 粘贴仓库地址，回车：
-
-```
-https://github.com/Eleven-Madison/creative_programming.git
+```bash
+git --version
+git config --global user.name "你的 GitHub 用户名"
+git config --global user.email "你的提交邮箱"
 ```
 
-4. 选择你想存放的文件夹（如桌面），点选择
-5. 右下角弹出提示，点 **Open（打开）**，仓库就在 VS Code 里打开了
+看到 `git version` 就说明 Git 装好了。名字和邮箱会记在提交记录里。第一次克隆或推送时，如果 VS Code 弹出 GitHub 登录窗口，按提示在浏览器授权，再回到 VS Code。
 
-> 克隆自带 `.git`，**不要再 `git init`**。
+## 二、把仓库下载到电脑（克隆）
 
----
+1. 在 VS Code 按 **Ctrl + Shift + P** 打开命令面板，搜索并选择 **Git: Clone（克隆）**。
+2. 粘贴仓库地址并回车。
 
-## 五、在 VS Code 里提交（commit，鼠标点）
+   ```text
+   https://github.com/Eleven-Madison/creative_programming.git
+   ```
 
-1. 点左侧**源代码管理图标**（或 `Ctrl + Shift + G`）
-2. 在消息框写这次改动说明，例如：
+3. 选一个存放项目的位置。克隆完成后点 **Open（打开）**。以后直接用 VS Code 打开这个项目文件夹即可。
 
+## 三、从最新的主分支建自己的分支
+
+1. 先保存手头的文件。如果左侧 **源代码管理** 还有未提交的修改，先在原分支处理好，再切换分支。
+2. 点 VS Code **左下角的分支名**，选择本地的 `main`。
+3. 按 **Ctrl + Shift + P**，选择 **Git: Pull（拉取）**，等主分支更新完成。
+4. 再点左下角的 `main`，选择 **Create new branch（创建新分支）**。输入自己的分支名，例如 `xiaoming/week-01`，把 `xiaoming` 换成自己的名字或 GitHub 用户名。新任务可以换一个后缀，例如 `xiaoming/week-02`。
+5. 确认左下角已经显示你的分支名，再开始改文件。如果还显示 `main`，先切换到自己的分支。
+
+## 四、提交改动并上传自己的分支
+
+1. 改完后保存文件，打开左侧 **源代码管理**。点击文件名可以查看改了哪里。
+2. 在 **Changes（更改）** 里，把鼠标移到要提交的文件上，点旁边的 **＋**。文件会移到 **Staged Changes（暂存的更改）**。这一步是在选这次要交哪些文件。
+3. 在消息框写一句改动说明，比如 `完成第一周绘图练习`，再点 **Commit（提交）**。这时改动已经存进本地 Git 记录。
+4. 再确认左下角是**自己的分支**。第一次上传，点 **Publish Branch（发布分支）**。如果出现远程仓库选择，选 `origin`，也就是克隆时用的仓库。已经发布过这个分支时，按 **Ctrl + Shift + P**，选择 **Git: Push（推送）**。
+5. 打开 GitHub 仓库，在分支下拉菜单选自己的分支，确认刚才提交的文件能看到。
+
+## 五、在 GitHub 发起合并请求（PR）
+
+1. 打开 [仓库的 Pull requests 页面](https://github.com/Eleven-Madison/creative_programming/pulls)，点 **New pull request**。如果仓库首页已经出现 **Compare & pull request**，也可以直接点它。
+2. 检查顶部的两个分支。**`base: main`** 是要合入的目标，**`compare: xiaoming/week-01`** 是你上传的分支。右边换成你自己的实际分支名。
+
+   | GitHub 上的选项 | 要选什么 |
+   | --- | --- |
+   | `base`（合入哪里） | `main` |
+   | `compare`（从哪里来） | 你自己的分支，例如 `xiaoming/week-01` |
+
+3. 看一眼页面下面列出的文件和改动，确认是这次要交的内容。点 **Create pull request**，填写标题和说明，例如标题写「小明：第一周绘图练习」，说明写做了什么、可以怎么检查。最后点 **Create pull request** 提交。
+4. 等待审核。如果有人请你修改，回 VS Code 切到**同一个分支**，改完后再提交并推送，原来的 PR 会自动更新。
+5. PR 显示 **Merged（已合并）**，这次改动就进了 `main`。下次做新任务时，从「更新 `main`」开始，再建一个新分支。
+
+## 六、连不上 GitHub 时再看这里
+
+如果克隆和推送都正常，可以跳过代理设置。若你已经在用代理客户端，从客户端设置里查实际的 **HTTP** 或 **Mixed（混合）** 本地端口。这个端口不一定是四位数，以软件显示为准。
+
+在 VS Code 的终端执行下面这行，把 `端口号` 换成实际数字。这项设置只让 Git 在通过 HTTPS 访问 GitHub 时使用这个代理。
+
+```bash
+git config --global http.https://github.com.proxy http://127.0.0.1:端口号
 ```
-first commit
+
+换了端口就用新数字再执行一次。要移除上面这项设置，运行：
+
+```bash
+git config --global --unset http.https://github.com.proxy
 ```
-
-3. 点 **✓ Commit（提交）**；若弹出「没有暂存改动」，点 **Yes / Always**
-4. Changes 列表清空 = 本地提交成功
-
----
-
-## 六、在 VS Code 里推送（push，才真正上传）
-
-1. 确认梯子开着、端口配置正确
-2. 点源代码管理面板里的 **Sync Changes（同步更改）**，或分支名旁的**推送图标**；也可用命令面板 **Git: Push**
-3. 第一次若弹窗让你登录 GitHub，浏览器授权即可（之后会记住）
-4. 右下角提示成功，刷新 GitHub 网页能看到文件，就完成了
-
----
-
-## 七、以后每次写代码的固定流程（全在 VS Code）
-
-1. 打开项目，先点 **Sync Changes** 或命令面板 **Git: Pull** 拉最新代码
-2. 改代码、保存
-3. 源代码管理 → 写说明 → **✓ Commit**
-4. 点 **Sync Changes / Push** 推送
-
-> 记住：**commit 存本地，push 才上网**；推送时梯子要开着。
-
----
-
-## 八、通用报错排查
-
+## 六、通用情况处理
+| 遇到的情况 | 怎么处理 |
+| --- | --- |
+| 提示找不到 `git` | 确认 Windows 已安装 Git，再重启 VS Code。 |
+| 提示连不上 `127.0.0.1`，或克隆、推送超时 | 检查网络。如果设过代理，确认客户端正在运行、本地端口填对了。 |
+| 提示 `Permission denied`、`403`，或私有仓库显示找不到 | 核对登录的 GitHub 账号和仓库地址，确认已接受协作者邀请并有写入权限。 |
+| 推送时提示主分支受保护 | 如果已经在本地 `main` 提交，直接从当前位置创建自己的新分支，提交会跟过来。发布新分支，再按第五节开 PR。如果本地 `main` 后续提示分支已分叉，请找组员一起把它和远端 `main` 对齐。 |
+| 推送自己的分支时显示 `non-fast-forward` | 远端分支有本地没有的提交。先确认远端分支是自己的，再在这个分支上拉取。出现冲突时请找组员一起处理，避免强制推送。 |
+| GitHub 找不到自己的分支 | 回到 VS Code 确认左下角是自己的分支，并且已经提交并成功点过 **Publish Branch**。 |
+| PR 显示 `There isn’t anything to compare` 或没有你的改动 | 检查 `base` 是 `main`，`compare` 是自己的分支，再确认最新提交已推送。 |
 | 现象 | 原因 | 解决 |
 |---|---|---|
 | 推送/克隆卡住、超时、`Failure when receiving data` | 端口不对或梯子没开 | 确认梯子已连接，重新核对端口并 set |
