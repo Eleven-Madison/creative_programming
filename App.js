@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 export default function App() {
   return (
     <View style={styles.container}>
-      <Text>do everything</Text>
+      <Text>Welcome</Text>
       <StatusBar style="auto" />
     </View>
   );
