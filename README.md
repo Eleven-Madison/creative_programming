@@ -21,6 +21,16 @@
 2. 点左下角**账户图标 → Sign in with GitHub**
 3. 浏览器弹出后点 **Authorize Visual-Studio-Code**
 4. 左下角出现你的 GitHub 头像 = 登录成功
+5. 然后按 `` Ctrl+` `` 打开终端，把下面两条里的名字和邮箱换成你自己的 GitHub 用户名和注册邮箱，逐条回车：
+
+```bash
+git config --global user.name "你的GitHub用户名"
+git config --global user.email "你的GitHub注册邮箱"
+```
+
+**确认：**
+- 输入 `git --version` 能看到 `git version 2.xx`，说明 Git 装好了。
+- 输入 `git config --global --list` 能看到你刚填的 `user.name` 和 `user.email`，说明身份配置成功。
 
 ---
 
