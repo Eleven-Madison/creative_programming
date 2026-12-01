@@ -9,6 +9,7 @@ export default function App() {
       <Text>Hello from Madison</Text>
       <Text>Hi!Hi!Hi!</Text>
       <Text>我肚子好痛</Text>
+      <Text>I think I have right to push everything to the main</Text>
       <StatusBar style="auto" />
     </View>
   );
