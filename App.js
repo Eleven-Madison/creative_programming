@@ -6,6 +6,7 @@ export default function App() {
     <View style={styles.container}>
       <Text>Hi Monkeys!!</Text>
       <Text>Hello from Edith-612</Text>
+      <Text>Hello from Madison</Text>
       <Text>Hi!Hi!Hi!</Text>
       <Text>我肚子好痛</Text>
       <StatusBar style="auto" />
