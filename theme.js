@@ -17,6 +17,11 @@ export const colors = {
   navigationPanel: '#3D3D3D',
   navigationText: '#FFFFFF',
   navigationEndAction: '#EC9E9D',
+  settingsBackground: '#F3FAF8',
+  settingsTrack: '#111111',
+  settingsSelection: '#E5F1C8',
+  markerContrast: '#142F68',
+  selectedMarkerContrast: '#74175D',
   shadow: '#354052',
 };
 
@@ -62,6 +67,11 @@ export const sizes = {
   barrierPinHeight: 40,
   selectedPinWidth: 35,
   selectedPinHeight: 50,
+  largeBarrierPinWidth: 35,
+  largeBarrierPinHeight: 50,
+  largeSelectedPinWidth: 42,
+  largeSelectedPinHeight: 60,
+  settingsAvatar: 56,
   markerAreaMinHeight: 120,
   markerCalloutWidth: 132,
   sheetHandleWidth: 44,

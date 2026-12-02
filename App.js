@@ -1,15 +1,28 @@
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { mockBarriers } from './data/mock';
 import ActiveNavigationScreen from './screens/ActiveNavigationScreen';
 import BarrierInfoScreen from './screens/BarrierInfoScreen';
 import HomeScreen from './screens/HomeScreen';
 import NavMapScreen from './screens/NavMapScreen';
+import SettingsScreen from './screens/SettingsScreen';
 import { colors } from './theme';
 
 const Stack = createNativeStackNavigator();
+
+const defaultPreferences = {
+  voiceEnabled: true,
+  voiceLanguage: 'en-US',
+  volume: 30,
+  markerSize: 'standard',
+  markerContrast: 'standard',
+  wristbandConnected: false,
+  vibrationStrength: 30,
+  vibrationFrequency: 30,
+};
 
 const navigationTheme = {
   ...DefaultTheme,
@@ -29,11 +42,18 @@ const linking = {
     screens: {
       Home: '',
       BarrierInfo: 'barriers/:locationId',
+      Settings: 'settings',
     },
   },
 };
 
 export default function App() {
+  const [preferences, setPreferences] = useState(defaultPreferences);
+
+  function updatePreference(key, value) {
+    setPreferences((previous) => ({ ...previous, [key]: value }));
+  }
+
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
@@ -43,7 +63,10 @@ export default function App() {
             {({ navigation }) => (
               <HomeScreen
                 barriers={mockBarriers}
+                markerSize={preferences.markerSize}
+                markerContrast={preferences.markerContrast}
                 onBarrierDetails={(locationId) => navigation.navigate('BarrierInfo', { locationId })}
+                onProfilePress={() => navigation.navigate('Settings')}
                 onRouteRequest={(trip) => navigation.navigate('NavMap', trip)}
               />
             )}
@@ -63,6 +86,15 @@ export default function App() {
             component={BarrierInfoScreen}
             options={{ title: 'Barrier Information' }}
           />
+          <Stack.Screen name="Settings" options={{ title: 'Settings', headerShown: false }}>
+            {({ navigation }) => (
+              <SettingsScreen
+                preferences={preferences}
+                onPreferenceChange={updatePreference}
+                onBack={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home')}
+              />
+            )}
+          </Stack.Screen>
         </Stack.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>

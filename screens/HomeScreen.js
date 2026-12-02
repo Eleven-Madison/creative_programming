@@ -12,6 +12,7 @@ const profileIcon = require('../assets/Personalise.png');
 
 export default function HomeScreen({
   map, barriers = [], onBarrierDetails, onVoicePress, onProfilePress, onRouteRequest,
+  markerSize, markerContrast,
 }) {
   const [travelMode, setTravelMode] = useState('cycling');
   const [selectedId, setSelectedId] = useState(null);
@@ -37,6 +38,8 @@ export default function HomeScreen({
               key={id}
               name={name}
               position={previewPosition}
+              large={markerSize === 'large'}
+              highContrast={markerContrast === 'high'}
               selected={id === selectedId}
               onPress={() => setSelectedId((currentId) => currentId === id ? null : id)}
             />

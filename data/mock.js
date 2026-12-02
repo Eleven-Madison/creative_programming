@@ -54,3 +54,8 @@ export const mockRoutes = [
     nextInstruction: 'Then turn left',
   },
 ];
+
+export const mockSettingsProfile = {
+  name: 'Campus Guest',
+  wristband: 'Campus Band 01',
+};

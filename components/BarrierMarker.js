@@ -5,12 +5,17 @@ import BarrierBadge from './BarrierBadge';
 const marker = require('../assets/Barrier.png');
 const selectedMarker = require('../assets/GreenBarrier.png');
 
-export default function BarrierMarker({ name, position, selected, onPress }) {
+export default function BarrierMarker({ name, position, selected, large, highContrast, onPress }) {
+  const pinSize = large
+    ? (selected ? styles.largeSelectedPin : styles.largePin)
+    : (selected ? styles.selectedPin : styles.pin);
+
   return (
     <View
       pointerEvents="box-none"
       style={[
         styles.anchor,
+        large && styles.largeAnchor,
         { left: `${position.x}%`, top: `${position.y}%` },
         selected && styles.selected,
       ]}
@@ -38,7 +43,7 @@ export default function BarrierMarker({ name, position, selected, onPress }) {
           accessible={false}
           source={selected ? selectedMarker : marker}
           resizeMode="contain"
-          style={selected ? styles.selectedPin : styles.pin}
+          style={[pinSize, highContrast && (selected ? styles.selectedContrastPin : styles.contrastPin)]}
         />
       </Pressable>
     </View>
@@ -52,6 +57,10 @@ const styles = StyleSheet.create({
     height: sizes.selectedPinHeight,
     marginLeft: -sizes.touchTarget / 2,
     marginTop: -sizes.selectedPinHeight / 2,
+  },
+  largeAnchor: {
+    height: sizes.largeSelectedPinHeight,
+    marginTop: -sizes.largeSelectedPinHeight / 2,
   },
   selected: { zIndex: 1 },
   marker: {
@@ -76,4 +85,8 @@ const styles = StyleSheet.create({
   calloutText: { flex: 1 },
   pin: { width: sizes.barrierPinWidth, height: sizes.barrierPinHeight },
   selectedPin: { width: sizes.selectedPinWidth, height: sizes.selectedPinHeight },
+  largePin: { width: sizes.largeBarrierPinWidth, height: sizes.largeBarrierPinHeight },
+  largeSelectedPin: { width: sizes.largeSelectedPinWidth, height: sizes.largeSelectedPinHeight },
+  contrastPin: { tintColor: colors.markerContrast },
+  selectedContrastPin: { tintColor: colors.selectedMarkerContrast },
 });
