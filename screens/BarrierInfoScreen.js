@@ -1,16 +1,20 @@
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BarrierContent from '../components/BarrierContent';
-import { mockBarriers } from '../data/mock';
+import BarrierLoadStatus from '../components/BarrierLoadStatus';
+import { useBarrier } from '../services/useBarriers';
 import { colors, sizes, spacing, typography } from '../theme';
 
 export default function BarrierInfoScreen({ navigation, route }) {
-  const barrier = mockBarriers.find(({ id }) => id === route.params?.locationId);
+  const barrierRequest = useBarrier(route.params?.locationId);
+  const barrier = barrierRequest.data;
 
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
-        {barrier ? (
+        {barrierRequest.loading || barrierRequest.error ? (
+          <BarrierLoadStatus {...barrierRequest} />
+        ) : barrier ? (
           <>
             <BarrierContent barrier={barrier} />
             <Text accessibilityRole="header" style={typography.sectionTitle}>Reviews</Text>

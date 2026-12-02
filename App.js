@@ -3,7 +3,6 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { mockBarriers } from './data/mock';
 import ActiveNavigationScreen from './screens/ActiveNavigationScreen';
 import BarrierInfoScreen from './screens/BarrierInfoScreen';
 import HomeScreen from './screens/HomeScreen';
@@ -62,7 +61,6 @@ export default function App() {
           <Stack.Screen name="Home" options={{ title: 'Home', headerShown: false }}>
             {({ navigation }) => (
               <HomeScreen
-                barriers={mockBarriers}
                 markerSize={preferences.markerSize}
                 markerContrast={preferences.markerContrast}
                 onBarrierDetails={(locationId) => navigation.navigate('BarrierInfo', { locationId })}

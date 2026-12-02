@@ -110,3 +110,20 @@ git config --global --unset http.https://github.com.proxy
 | 推送自己的分支时显示 `non-fast-forward` | 远端分支有本地没有的提交。先确认远端分支是自己的，再在这个分支上拉取。出现冲突时请找组员一起处理，避免强制推送。 |
 | GitHub 找不到自己的分支 | 回到 VS Code 确认左下角是自己的分支，并且已经提交并成功点过 **Publish Branch**。 |
 | PR 显示 `There isn’t anything to compare` 或没有你的改动 | 检查 `base` 是 `main`，`compare` 是自己的分支，再确认最新提交已推送。 |
+
+## 校园障碍点模拟 API
+
+在一个终端运行 `npm run backend`。数据来自 `data/barriers.json`，仅用于演示。修改数据后重启服务，再切回首页或返回首页重新进入详情页。
+
+在另一个终端设置 API 地址，再启动 Expo：
+
+```powershell
+$env:EXPO_PUBLIC_BARRIER_API_URL = 'http://localhost:3001'
+npm run web
+```
+
+Android 模拟器使用 `http://10.0.2.2:3001`。真机使用电脑的局域网 IP 代替 `localhost`，并和电脑连接同一个网络。启动 Expo 后再修改环境变量时，需要重启 Expo。
+
+- `GET /barriers` 返回列表。
+- `GET /barriers/:id` 返回指定点位，未知 ID 返回 404。
+- 未设置 API 地址时，App 使用内置示例数据。设置地址后，请求失败会显示重试入口。

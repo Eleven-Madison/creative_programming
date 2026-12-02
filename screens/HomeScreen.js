@@ -1,19 +1,23 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import BarrierLoadStatus from '../components/BarrierLoadStatus';
 import BarrierMarker from '../components/BarrierMarker';
 import BarrierSheet from '../components/BarrierSheet';
 import IconButton from '../components/IconButton';
 import SearchBar from '../components/SearchBar';
 import TravelModePicker from '../components/TravelModePicker';
+import { useBarriers } from '../services/useBarriers';
 import { colors, floatingShadow, sizes, spacing } from '../theme';
 
 const profileIcon = require('../assets/Personalise.png');
 
 export default function HomeScreen({
-  map, barriers = [], onBarrierDetails, onVoicePress, onProfilePress, onRouteRequest,
+  map, onBarrierDetails, onVoicePress, onProfilePress, onRouteRequest,
   markerSize, markerContrast,
 }) {
+  const barrierRequest = useBarriers();
+  const barriers = barrierRequest.data ?? [];
   const [travelMode, setTravelMode] = useState('cycling');
   const [selectedId, setSelectedId] = useState(null);
   const selectedBarrier = barriers.find(({ id }) => id === selectedId);
@@ -31,6 +35,7 @@ export default function HomeScreen({
               status: travelMode,
             })}
           />
+          <BarrierLoadStatus {...barrierRequest} />
         </View>
         <View pointerEvents="box-none" style={[styles.controls, styles.markerArea]}>
           {barriers.map(({ id, name, previewPosition }) => (
