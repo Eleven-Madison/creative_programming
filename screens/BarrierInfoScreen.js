@@ -1,0 +1,42 @@
+import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import BarrierContent from '../components/BarrierContent';
+import { mockBarriers } from '../data/mock';
+import { colors, sizes, spacing, typography } from '../theme';
+
+export default function BarrierInfoScreen({ navigation, route }) {
+  const barrier = mockBarriers.find(({ id }) => id === route.params?.locationId);
+
+  return (
+    <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.content}>
+        {barrier ? (
+          <>
+            <BarrierContent barrier={barrier} />
+            <Text accessibilityRole="header" style={typography.sectionTitle}>Reviews</Text>
+            <Text style={typography.caption}>No reviews yet.</Text>
+          </>
+        ) : (
+          <>
+            <Text accessibilityRole="header" style={typography.sectionTitle}>Barrier not found</Text>
+            <Pressable accessibilityRole="button" onPress={() => navigation.popTo('Home')} style={styles.back}>
+              <Text style={typography.button}>Back to home</Text>
+            </Pressable>
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.surface },
+  content: {
+    width: '100%',
+    maxWidth: sizes.controlsMaxWidth,
+    alignSelf: 'center',
+    padding: spacing.xl,
+    gap: spacing.lg,
+  },
+  back: { minHeight: sizes.touchTarget, justifyContent: 'center' },
+});

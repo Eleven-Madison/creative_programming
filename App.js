@@ -1,27 +1,102 @@
+import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { mockBarriers } from './data/mock';
+import ActiveNavigationScreen from './screens/ActiveNavigationScreen';
+import BarrierInfoScreen from './screens/BarrierInfoScreen';
+import HomeScreen from './screens/HomeScreen';
+import NavMapScreen from './screens/NavMapScreen';
+import SettingsScreen from './screens/SettingsScreen';
+import { colors } from './theme';
+
+const Stack = createNativeStackNavigator();
+
+const defaultPreferences = {
+  voiceEnabled: true,
+  voiceLanguage: 'en-US',
+  volume: 30,
+  markerSize: 'standard',
+  markerContrast: 'standard',
+  wristbandConnected: false,
+  vibrationStrength: 30,
+  vibrationFrequency: 30,
+};
+
+const navigationTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    background: colors.surface,
+    card: colors.surface,
+    text: colors.text,
+    border: colors.divider,
+  },
+};
+
+const linking = {
+  prefixes: [],
+  config: {
+    initialRouteName: 'Home',
+    screens: {
+      Home: '',
+      BarrierInfo: 'barriers/:locationId',
+      Settings: 'settings',
+    },
+  },
+};
 
 export default function App() {
+  const [preferences, setPreferences] = useState(defaultPreferences);
+
+  function updatePreference(key, value) {
+    setPreferences((previous) => ({ ...previous, [key]: value }));
+  }
+
   return (
-    <View style={styles.container}>
-      <Text>Hi 我是gyttiiiiii!</Text>
-      <Text>Hi Monkeys!!</Text>
-      <Text>Hello from Edith-612</Text>
-      <Text>Hello from Madison</Text>
-      <Text>Hi!Hi!Hi!</Text>
-      <Text>我肚子好痛</Text>
-      <Text>I think I have right to push everything to the main</Text> main
-      <StatusBar style="auto" />
-    </View>
+    <SafeAreaProvider>
+      <StatusBar style="dark" />
+      <NavigationContainer theme={navigationTheme} linking={linking}>
+        <Stack.Navigator initialRouteName="Home" screenOptions={{ headerBackTitle: 'Back', headerTintColor: colors.text }}>
+          <Stack.Screen name="Home" options={{ title: 'Home', headerShown: false }}>
+            {({ navigation }) => (
+              <HomeScreen
+                barriers={mockBarriers}
+                markerSize={preferences.markerSize}
+                markerContrast={preferences.markerContrast}
+                onBarrierDetails={(locationId) => navigation.navigate('BarrierInfo', { locationId })}
+                onProfilePress={() => navigation.navigate('Settings')}
+                onRouteRequest={(trip) => navigation.navigate('NavMap', trip)}
+              />
+            )}
+          </Stack.Screen>
+          <Stack.Screen
+            name="NavMap"
+            component={NavMapScreen}
+            options={{ title: 'Route Search', headerShown: false }}
+          />
+          <Stack.Screen
+            name="ActiveNavigation"
+            component={ActiveNavigationScreen}
+            options={{ title: 'Active Navigation', headerShown: false }}
+          />
+          <Stack.Screen
+            name="BarrierInfo"
+            component={BarrierInfoScreen}
+            options={{ title: 'Barrier Information' }}
+          />
+          <Stack.Screen name="Settings" options={{ title: 'Settings', headerShown: false }}>
+            {({ navigation }) => (
+              <SettingsScreen
+                preferences={preferences}
+                onPreferenceChange={updatePreference}
+                onBack={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home')}
+              />
+            )}
+          </Stack.Screen>
+        </Stack.Navigator>
+      </NavigationContainer>
+    </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff8dd',
-    backgroundColor: '#c8efff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
