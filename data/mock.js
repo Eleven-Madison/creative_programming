@@ -35,3 +35,8 @@ export const mockBarriers = [
     previewPosition: { x: 78, y: 81 },
   },
 ];
+
+export const mockRoutes = [
+  { id: 'balanced', durationMinutes: 7, distanceMeters: 546, label: 'Balanced' },
+  { id: 'fewer-steps', durationMinutes: 10, distanceMeters: 812, label: 'Fewer steps' },
+];

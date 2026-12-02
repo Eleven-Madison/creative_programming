@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { mockBarriers } from './data/mock';
 import BarrierInfoScreen from './screens/BarrierInfoScreen';
 import HomeScreen from './screens/HomeScreen';
+import NavMapScreen from './screens/NavMapScreen';
 import { colors } from './theme';
 
 const Stack = createNativeStackNavigator();
@@ -42,9 +43,15 @@ export default function App() {
               <HomeScreen
                 barriers={mockBarriers}
                 onBarrierDetails={(locationId) => navigation.navigate('BarrierInfo', { locationId })}
+                onRouteRequest={(trip) => navigation.navigate('NavMap', trip)}
               />
             )}
           </Stack.Screen>
+          <Stack.Screen
+            name="NavMap"
+            component={NavMapScreen}
+            options={{ title: 'Route Search', headerShown: false }}
+          />
           <Stack.Screen
             name="BarrierInfo"
             component={BarrierInfoScreen}

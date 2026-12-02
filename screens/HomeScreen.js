@@ -10,7 +10,9 @@ import { colors, floatingShadow, sizes, spacing } from '../theme';
 
 const profileIcon = require('../assets/Personalise.png');
 
-export default function HomeScreen({ map, barriers = [], onBarrierDetails, onVoicePress, onProfilePress }) {
+export default function HomeScreen({
+  map, barriers = [], onBarrierDetails, onVoicePress, onProfilePress, onRouteRequest,
+}) {
   const [travelMode, setTravelMode] = useState('cycling');
   const [selectedId, setSelectedId] = useState(null);
   const selectedBarrier = barriers.find(({ id }) => id === selectedId);
@@ -20,7 +22,14 @@ export default function HomeScreen({ map, barriers = [], onBarrierDetails, onVoi
       <View style={StyleSheet.absoluteFill}>{map}</View>
       <SafeAreaView pointerEvents="box-none" style={[styles.overlay, selectedBarrier && styles.previewOverlay]}>
         <View pointerEvents="box-none" style={[styles.controls, styles.inset]}>
-          <SearchBar onVoicePress={onVoicePress} />
+          <SearchBar
+            onVoicePress={onVoicePress}
+            onSearch={(destination) => onRouteRequest?.({
+              origin: 'Current location',
+              destination,
+              status: travelMode,
+            })}
+          />
         </View>
         <View pointerEvents="box-none" style={[styles.controls, styles.markerArea]}>
           {barriers.map(({ id, name, previewPosition }) => (

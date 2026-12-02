@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { colors, floatingShadow, radii, sizes, spacing, typography } from '../theme';
 import IconButton from './IconButton';
@@ -6,8 +6,19 @@ import IconButton from './IconButton';
 const searchIcon = require('../assets/SearchButton.png');
 const microphoneIcon = require('../assets/SpeechInput.png');
 
-export default function SearchBar({ onVoicePress }) {
+export default function SearchBar({ onVoicePress, onSearch }) {
   const input = useRef(null);
+  const [query, setQuery] = useState('');
+
+  function submitSearch() {
+    const destination = query.trim();
+    if (destination && onSearch) {
+      input.current?.blur();
+      onSearch(destination);
+    } else {
+      input.current?.focus();
+    }
+  }
 
   return (
     <View style={styles.bar}>
@@ -15,7 +26,7 @@ export default function SearchBar({ onVoicePress }) {
         icon={searchIcon}
         iconSize={sizes.searchIcon}
         label="Search destinations"
-        onPress={() => input.current?.focus()}
+        onPress={submitSearch}
       />
       <TextInput
         ref={input}
@@ -23,6 +34,9 @@ export default function SearchBar({ onVoicePress }) {
         placeholder="Search for a destination"
         placeholderTextColor={colors.placeholder}
         returnKeyType="search"
+        value={query}
+        onChangeText={setQuery}
+        onSubmitEditing={submitSearch}
         style={styles.input}
       />
       <View style={styles.divider} />

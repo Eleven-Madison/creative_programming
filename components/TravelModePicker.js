@@ -9,15 +9,15 @@ const modes = [
   { id: 'low-vision', label: 'Visual impairment', icon: require('../assets/Blind.png') },
 ];
 
-export default function TravelModePicker({ value, onChange }) {
+export default function TravelModePicker({ value, onChange, compact = false }) {
   return (
-    <View style={styles.picker}>
+    <View style={[styles.row, !compact && styles.picker]}>
       {modes.map(({ id, label, icon }) => (
         <IconButton
           key={id}
           label={label}
           icon={icon}
-          iconSize={sizes.modeIcon}
+          iconSize={compact ? sizes.compactModeIcon : sizes.modeIcon}
           selected={value === id}
           onPress={() => onChange(id)}
           style={[styles.option, value === id && styles.selected]}
@@ -28,12 +28,11 @@ export default function TravelModePicker({ value, onChange }) {
 }
 
 const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'stretch' },
   picker: {
     ...floatingShadow,
     flex: 1,
     minHeight: sizes.bottomControl,
-    flexDirection: 'row',
-    alignItems: 'stretch',
     padding: spacing.sm,
     borderRadius: radii.pill,
     backgroundColor: colors.surface,

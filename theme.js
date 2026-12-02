@@ -1,5 +1,6 @@
 export const colors = {
   mapBackground: '#E9EDF3',
+  routeBackground: '#F3F3F3',
   surface: '#FFFFFF',
   text: '#080808',
   placeholder: '#5D6570',
@@ -9,6 +10,10 @@ export const colors = {
   sheetHandle: '#D3D5D8',
   barrierBadge: '#E4EDC9',
   accent: '#DCFC88',
+  routeAction: '#D4E6A4',
+  routeSelectedBorder: '#799A48',
+  routeStart: '#008A32',
+  routeEnd: '#D21C23',
   shadow: '#354052',
 };
 
@@ -37,6 +42,11 @@ export const sizes = {
   modeIcon: 28,
   profileIcon: 26,
   bottomControl: 64,
+  compactModeIcon: 20,
+  endpointDot: 8,
+  routeMapMinHeight: 230,
+  routeMapHeightRatio: 0.61,
+  routeCardMinHeight: 64,
   controlsMaxWidth: 480,
   barrierIcon: 22,
   barrierBadge: 38,
