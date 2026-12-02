@@ -5,14 +5,19 @@ export const colors = {
   placeholder: '#5D6570',
   divider: '#B9BDC3',
   selected: '#F0F0F0',
+  photoPlaceholder: '#ECECEC',
+  sheetHandle: '#D3D5D8',
+  barrierBadge: '#E4EDC9',
   accent: '#DCFC88',
   shadow: '#354052',
 };
 
 export const typography = {
   title: { fontSize: 24, lineHeight: 32, fontWeight: '700', color: colors.text },
+  sectionTitle: { fontSize: 18, lineHeight: 24, fontWeight: '700', color: colors.text },
   body: { fontSize: 16, lineHeight: 22, color: colors.text },
   caption: { fontSize: 13, lineHeight: 18, color: colors.placeholder },
+  button: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: colors.text },
 };
 
 export const spacing = {
@@ -23,7 +28,7 @@ export const spacing = {
   xl: 24,
 };
 
-export const radii = { control: 10, pill: 999 };
+export const radii = { photo: 6, control: 10, sheet: 20, pill: 999 };
 
 export const sizes = {
   touchTarget: 44,
@@ -33,6 +38,17 @@ export const sizes = {
   profileIcon: 26,
   bottomControl: 64,
   controlsMaxWidth: 480,
+  barrierIcon: 22,
+  barrierBadge: 38,
+  barrierPinWidth: 28,
+  barrierPinHeight: 40,
+  selectedPinWidth: 35,
+  selectedPinHeight: 50,
+  markerAreaMinHeight: 120,
+  markerCalloutWidth: 132,
+  sheetHandleWidth: 44,
+  sheetHandleHeight: 5,
+  photoAspectRatio: 4 / 3,
 };
 
 export const floatingShadow = {

@@ -1,5 +1,37 @@
-export const mockBarrier = {
-  id: 'library-east-entrance',
-  name: 'Library East Entrance',
-  condition: 'Steps at the entrance',
-};
+export const mockBarriers = [
+  {
+    id: 'library-east-entrance',
+    name: 'Library East Entrance',
+    condition: 'Steps at the entrance',
+    description: 'The east entrance to the library has three steps from the footpath to the doorway.',
+    previewPosition: { x: 73, y: 24 },
+  },
+  {
+    id: 'north-path',
+    name: 'North Path',
+    condition: 'Steep slope',
+    description: 'The path climbs steeply near the junction with the main walkway.',
+    previewPosition: { x: 23, y: 33 },
+  },
+  {
+    id: 'student-center-plaza',
+    name: 'Student Center Plaza',
+    condition: 'Uneven paving',
+    description: 'Several paving stones are raised along the edge of the plaza.',
+    previewPosition: { x: 51, y: 47 },
+  },
+  {
+    id: 'sports-hall-side-gate',
+    name: 'Sports Hall Side Gate',
+    condition: 'Narrow passage',
+    description: 'The bollards beside the side gate leave a narrow gap.',
+    previewPosition: { x: 20, y: 76 },
+  },
+  {
+    id: 'cafeteria-south-entrance',
+    name: 'Cafeteria South Entrance',
+    condition: 'Raised curb',
+    description: 'A raised curb separates the footpath from the entrance approach.',
+    previewPosition: { x: 78, y: 81 },
+  },
+];
