@@ -14,6 +14,9 @@ export const colors = {
   routeSelectedBorder: '#799A48',
   routeStart: '#008A32',
   routeEnd: '#D21C23',
+  navigationPanel: '#3D3D3D',
+  navigationText: '#FFFFFF',
+  navigationEndAction: '#EC9E9D',
   shadow: '#354052',
 };
 
@@ -23,6 +26,8 @@ export const typography = {
   body: { fontSize: 16, lineHeight: 22, color: colors.text },
   caption: { fontSize: 13, lineHeight: 18, color: colors.placeholder },
   button: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: colors.text },
+  navigationInstruction: { fontSize: 22, lineHeight: 29, fontWeight: '700', color: colors.navigationText },
+  navigationNext: { fontSize: 17, lineHeight: 24, color: colors.navigationText },
 };
 
 export const spacing = {
@@ -33,7 +38,7 @@ export const spacing = {
   xl: 24,
 };
 
-export const radii = { photo: 6, control: 10, sheet: 20, pill: 999 };
+export const radii = { photo: 6, control: 10, navigationPanel: 14, sheet: 20, pill: 999 };
 
 export const sizes = {
   touchTarget: 44,
@@ -47,6 +52,9 @@ export const sizes = {
   routeMapMinHeight: 230,
   routeMapHeightRatio: 0.61,
   routeCardMinHeight: 64,
+  navigationBadge: 56,
+  navigationIcon: 36,
+  navigationActionHeight: 48,
   controlsMaxWidth: 480,
   barrierIcon: 22,
   barrierBadge: 38,

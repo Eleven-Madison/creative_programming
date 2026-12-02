@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { mockBarriers } from './data/mock';
+import ActiveNavigationScreen from './screens/ActiveNavigationScreen';
 import BarrierInfoScreen from './screens/BarrierInfoScreen';
 import HomeScreen from './screens/HomeScreen';
 import NavMapScreen from './screens/NavMapScreen';
@@ -51,6 +52,11 @@ export default function App() {
             name="NavMap"
             component={NavMapScreen}
             options={{ title: 'Route Search', headerShown: false }}
+          />
+          <Stack.Screen
+            name="ActiveNavigation"
+            component={ActiveNavigationScreen}
+            options={{ title: 'Active Navigation', headerShown: false }}
           />
           <Stack.Screen
             name="BarrierInfo"

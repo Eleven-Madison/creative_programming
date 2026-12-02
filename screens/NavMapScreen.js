@@ -21,7 +21,6 @@ export default function NavMapScreen({ route, navigation }) {
   });
   const [status, setStatus] = useState(initialStatus);
   const [selectedId, setSelectedId] = useState(mockRoutes[0].id);
-  const [navigating, setNavigating] = useState(false);
   const trimmedOrigin = origin.trim();
   const trimmedDestination = destination.trim();
   const canSearch = Boolean(trimmedOrigin && trimmedDestination);
@@ -37,22 +36,6 @@ export default function NavMapScreen({ route, navigation }) {
     setDestination(trimmedDestination);
     setSubmittedTrip({ origin: trimmedOrigin, destination: trimmedDestination });
     setSelectedId(mockRoutes[0].id);
-    setNavigating(false);
-  }
-
-  function changeEndpoint(setEndpoint, value) {
-    setEndpoint(value);
-    setNavigating(false);
-  }
-
-  function changeMode(mode) {
-    setStatus(mode);
-    setNavigating(false);
-  }
-
-  function selectRoute(id) {
-    setSelectedId(id);
-    setNavigating(false);
   }
 
   return (
@@ -73,9 +56,9 @@ export default function NavMapScreen({ route, navigation }) {
               status={status}
               canSearch={canSearch}
               onBack={() => navigation.goBack()}
-              onOriginChange={(value) => changeEndpoint(setOrigin, value)}
-              onDestinationChange={(value) => changeEndpoint(setDestination, value)}
-              onStatusChange={changeMode}
+              onOriginChange={setOrigin}
+              onDestinationChange={setDestination}
+              onStatusChange={setStatus}
               onSearch={findRoutes}
             />
           </View>
@@ -89,7 +72,7 @@ export default function NavMapScreen({ route, navigation }) {
                   key={option.id}
                   route={option}
                   selected={selectedId === option.id}
-                  onPress={() => selectRoute(option.id)}
+                  onPress={() => setSelectedId(option.id)}
                 />
               ))}
             </View>
@@ -97,7 +80,9 @@ export default function NavMapScreen({ route, navigation }) {
         )}
       </ScrollView>
       {hasCurrentResults && (
-        <RouteActionBar navigating={navigating} onPress={() => setNavigating((value) => !value)} />
+        <RouteActionBar
+          onPress={() => navigation.navigate('ActiveNavigation', { routeId: selectedId, status })}
+        />
       )}
     </SafeAreaView>
   );

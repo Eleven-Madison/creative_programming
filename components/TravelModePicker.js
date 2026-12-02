@@ -1,18 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 import { colors, floatingShadow, radii, sizes, spacing } from '../theme';
 import IconButton from './IconButton';
-
-const modes = [
-  { id: 'cycling', label: 'Cycling', icon: require('../assets/Bicycle.png') },
-  { id: 'wheelchair', label: 'Wheelchair', icon: require('../assets/WheelChair.png') },
-  { id: 'heavy-load', label: 'Carrying a heavy load', icon: require('../assets/HeavyBaggage.png') },
-  { id: 'low-vision', label: 'Visual impairment', icon: require('../assets/Blind.png') },
-];
+import { travelModes } from './travelModes';
 
 export default function TravelModePicker({ value, onChange, compact = false }) {
   return (
     <View style={[styles.row, !compact && styles.picker]}>
-      {modes.map(({ id, label, icon }) => (
+      {travelModes.map(({ id, label, icon }) => (
         <IconButton
           key={id}
           label={label}
