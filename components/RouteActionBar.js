@@ -1,11 +1,12 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radii, sizes, spacing, typography } from '../theme';
 
-export default function RouteActionBar({ navigating = false, onPress }) {
+export default function RouteActionBar({ navigating = false, disabled = false, onPress }) {
   return (
     <View style={styles.bar}>
       <Pressable
         accessibilityRole="button"
+        disabled={disabled}
         onPress={onPress}
         style={({ pressed }) => [
           styles.button,

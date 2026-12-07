@@ -4,12 +4,13 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { mockBarriers } from './data/mock';
+import { ReducedMotionContext, useSystemReducedMotion } from './hooks/useReducedMotion';
 import ActiveNavigationScreen from './screens/ActiveNavigationScreen';
 import BarrierInfoScreen from './screens/BarrierInfoScreen';
 import HomeScreen from './screens/HomeScreen';
 import NavMapScreen from './screens/NavMapScreen';
 import SettingsScreen from './screens/SettingsScreen';
-import { colors } from './theme';
+import { colors, motion } from './theme';
 
 const Stack = createNativeStackNavigator();
 
@@ -49,54 +50,65 @@ const linking = {
 
 export default function App() {
   const [preferences, setPreferences] = useState(defaultPreferences);
+  const reduceMotion = useSystemReducedMotion();
 
   function updatePreference(key, value) {
     setPreferences((previous) => ({ ...previous, [key]: value }));
   }
 
   return (
-    <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <NavigationContainer theme={navigationTheme} linking={linking}>
-        <Stack.Navigator initialRouteName="Home" screenOptions={{ headerBackTitle: 'Back', headerTintColor: colors.text }}>
-          <Stack.Screen name="Home" options={{ title: 'Home', headerShown: false }}>
-            {({ navigation }) => (
-              <HomeScreen
-                barriers={mockBarriers}
-                markerSize={preferences.markerSize}
-                markerContrast={preferences.markerContrast}
-                onBarrierDetails={(locationId) => navigation.navigate('BarrierInfo', { locationId })}
-                onProfilePress={() => navigation.navigate('Settings')}
-                onRouteRequest={(trip) => navigation.navigate('NavMap', trip)}
-              />
-            )}
-          </Stack.Screen>
-          <Stack.Screen
-            name="NavMap"
-            component={NavMapScreen}
-            options={{ title: 'Route Search', headerShown: false }}
-          />
-          <Stack.Screen
-            name="ActiveNavigation"
-            component={ActiveNavigationScreen}
-            options={{ title: 'Active Navigation', headerShown: false }}
-          />
-          <Stack.Screen
-            name="BarrierInfo"
-            component={BarrierInfoScreen}
-            options={{ title: 'Barrier Information' }}
-          />
-          <Stack.Screen name="Settings" options={{ title: 'Settings', headerShown: false }}>
-            {({ navigation }) => (
-              <SettingsScreen
-                preferences={preferences}
-                onPreferenceChange={updatePreference}
-                onBack={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home')}
-              />
-            )}
-          </Stack.Screen>
-        </Stack.Navigator>
-      </NavigationContainer>
-    </SafeAreaProvider>
+    <ReducedMotionContext.Provider value={reduceMotion}>
+      <SafeAreaProvider>
+        <StatusBar style="dark" />
+        <NavigationContainer theme={navigationTheme} linking={linking}>
+          <Stack.Navigator
+            initialRouteName="Home"
+            screenOptions={{
+              headerBackTitle: 'Back',
+              headerTintColor: colors.text,
+              animation: reduceMotion ? 'none' : 'fade_from_bottom',
+              animationDuration: motion.screenDuration,
+            }}
+          >
+            <Stack.Screen name="Home" options={{ title: 'Home', headerShown: false }}>
+              {({ navigation }) => (
+                <HomeScreen
+                  barriers={mockBarriers}
+                  markerSize={preferences.markerSize}
+                  markerContrast={preferences.markerContrast}
+                  onBarrierDetails={(locationId) => navigation.navigate('BarrierInfo', { locationId })}
+                  onProfilePress={() => navigation.navigate('Settings')}
+                  onRouteRequest={(trip) => navigation.navigate('NavMap', trip)}
+                />
+              )}
+            </Stack.Screen>
+            <Stack.Screen
+              name="NavMap"
+              component={NavMapScreen}
+              options={{ title: 'Route Search', headerShown: false }}
+            />
+            <Stack.Screen
+              name="ActiveNavigation"
+              component={ActiveNavigationScreen}
+              options={{ title: 'Active Navigation', headerShown: false }}
+            />
+            <Stack.Screen
+              name="BarrierInfo"
+              component={BarrierInfoScreen}
+              options={{ title: 'Barrier Information' }}
+            />
+            <Stack.Screen name="Settings" options={{ title: 'Settings', headerShown: false }}>
+              {({ navigation }) => (
+                <SettingsScreen
+                  preferences={preferences}
+                  onPreferenceChange={updatePreference}
+                  onBack={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home')}
+                />
+              )}
+            </Stack.Screen>
+          </Stack.Navigator>
+        </NavigationContainer>
+      </SafeAreaProvider>
+    </ReducedMotionContext.Provider>
   );
 }

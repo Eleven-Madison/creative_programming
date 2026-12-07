@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { colors, floatingShadow, radii, sizes, spacing, typography } from '../theme';
 
 const step = 10;
@@ -16,15 +16,34 @@ export function SettingsCard({ children, title }) {
 
 export function SettingLevel({ label, value, onChange }) {
   const trackWidth = useRef(0);
+  const gesture = useRef(null);
 
-  function updateLevel(nextValue) {
-    onChange(Math.min(100, Math.max(0, nextValue)));
+  function updateLevel(nextValue, previousValue = value) {
+    const level = Math.min(100, Math.max(0, nextValue));
+    if (level !== previousValue) onChange(level);
+    return level;
   }
 
-  function updateFromPress({ nativeEvent }) {
-    const x = Platform.OS === 'web' ? nativeEvent.offsetX : nativeEvent.locationX;
-    if (trackWidth.current > 0 && Number.isFinite(x)) {
-      updateLevel(Math.round((x / trackWidth.current) * (100 / step)) * step);
+  function startGesture({ nativeEvent: { pageX, pageY, locationX } }) {
+    gesture.current = { pageX, pageY, locationX, axis: null, level: value };
+  }
+
+  function updateFromGesture({ nativeEvent }, released = false) {
+    const start = gesture.current;
+    if (!start) return;
+    if (released) gesture.current = null;
+
+    const deltaX = nativeEvent.pageX - start.pageX;
+    const deltaY = nativeEvent.pageY - start.pageY;
+    if (!start.axis && Math.max(Math.abs(deltaX), Math.abs(deltaY)) >= spacing.xs) {
+      start.axis = Math.abs(deltaX) > Math.abs(deltaY) ? 'horizontal' : 'vertical';
+    }
+
+    if (start.axis === 'horizontal' || (released && !start.axis)) {
+      const trackX = start.locationX + deltaX;
+      if (trackWidth.current > 0 && Number.isFinite(trackX)) {
+        start.level = updateLevel(Math.round((trackX / trackWidth.current) * 100), start.level);
+      }
     }
   }
 
@@ -50,7 +69,7 @@ export function SettingLevel({ label, value, onChange }) {
         <Text style={[typography.body, styles.label]}>{label}</Text>
         <Text style={typography.caption}>{value}%</Text>
       </View>
-      <Pressable
+      <View
         accessible
         accessibilityRole="adjustable"
         accessibilityLabel={label}
@@ -64,14 +83,19 @@ export function SettingLevel({ label, value, onChange }) {
           if (nativeEvent.actionName === 'decrement') updateLevel(value - step);
         }}
         onLayout={({ nativeEvent }) => { trackWidth.current = nativeEvent.layout.width; }}
-        onPress={updateFromPress}
-        {...(Platform.OS === 'web' && { onKeyDown: handleKeyDown })}
+        onStartShouldSetResponder={() => true}
+        onResponderGrant={startGesture}
+        onResponderMove={updateFromGesture}
+        onResponderRelease={(event) => updateFromGesture(event, true)}
+        onResponderTerminationRequest={() => gesture.current?.axis !== 'horizontal'}
+        onResponderTerminate={() => { gesture.current = null; }}
+        {...(Platform.OS === 'web' && { tabIndex: 0, onKeyDown: handleKeyDown })}
         style={styles.levelTrackTarget}
       >
-        <View pointerEvents="none" style={styles.levelTrack}>
+        <View style={styles.levelTrack}>
           <View style={[styles.thumb, { left: `${value}%` }]} />
         </View>
-      </Pressable>
+      </View>
     </View>
   );
 }
@@ -86,8 +110,13 @@ const styles = StyleSheet.create({
   },
   levelLabel: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
   label: { flex: 1 },
-  levelTrackTarget: { minHeight: sizes.touchTarget, justifyContent: 'center' },
+  levelTrackTarget: {
+    minHeight: sizes.touchTarget,
+    justifyContent: 'center',
+    ...Platform.select({ web: { cursor: 'ew-resize', touchAction: 'pan-y', userSelect: 'none' } }),
+  },
   levelTrack: {
+    pointerEvents: 'none',
     height: 2,
     borderRadius: radii.pill,
     backgroundColor: colors.settingsTrack,

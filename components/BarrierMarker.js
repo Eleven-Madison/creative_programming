@@ -1,22 +1,28 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useMemo } from 'react';
+import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, floatingShadow, radii, sizes, spacing, typography } from '../theme';
 import BarrierBadge from './BarrierBadge';
 
 const marker = require('../assets/Barrier.png');
 const selectedMarker = require('../assets/GreenBarrier.png');
 
-export default function BarrierMarker({ name, position, selected, large, highContrast, onPress }) {
+export default function BarrierMarker({ name, position, selected, large, highContrast, markerAreaShift, onPress }) {
   const pinSize = large
     ? (selected ? styles.largeSelectedPin : styles.largePin)
     : (selected ? styles.selectedPin : styles.pin);
+  const translateY = useMemo(
+    () => markerAreaShift && Animated.multiply(markerAreaShift, position.y / 100),
+    [markerAreaShift, position.y],
+  );
 
   return (
-    <View
+    <Animated.View
       pointerEvents="box-none"
       style={[
         styles.anchor,
         large && styles.largeAnchor,
         { left: `${position.x}%`, top: `${position.y}%` },
+        translateY && { transform: [{ translateY }] },
         selected && styles.selected,
       ]}
     >
@@ -46,7 +52,7 @@ export default function BarrierMarker({ name, position, selected, large, highCon
           style={[pinSize, highContrast && (selected ? styles.selectedContrastPin : styles.contrastPin)]}
         />
       </Pressable>
-    </View>
+    </Animated.View>
   );
 }
 

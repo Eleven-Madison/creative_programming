@@ -76,6 +76,8 @@ export const sizes = {
   markerCalloutWidth: 132,
   sheetHandleWidth: 44,
   sheetHandleHeight: 5,
+  sheetDismissDistance: 72,
+  sheetFlickDistance: 24,
   photoAspectRatio: 4 / 3,
 };
 
@@ -85,4 +87,16 @@ export const floatingShadow = {
   shadowOpacity: 0.08,
   shadowRadius: 8,
   elevation: 3,
+};
+
+export const motion = {
+  entranceDuration: 240,
+  entranceDistance: 18,
+  exitDuration: 180,
+  sheetSpring: { stiffness: 250, damping: 28, mass: 1 },
+  sheetFlickWindow: 100,
+  sheetFlickVelocity: 0.65,
+  screenDuration: 260,
+  pressDuration: 130,
+  pressedScale: 0.98,
 };
