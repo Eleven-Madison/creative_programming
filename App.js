@@ -2,17 +2,24 @@ import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
+import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { mockBarriers } from './data/mock';
 import { ReducedMotionContext, useSystemReducedMotion } from './hooks/useReducedMotion';
 import ActiveNavigationScreen from './screens/ActiveNavigationScreen';
 import BarrierInfoScreen from './screens/BarrierInfoScreen';
 import HomeScreen from './screens/HomeScreen';
+import LocalMapScreen from './screens/LocalMapScreen';
 import NavMapScreen from './screens/NavMapScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import { colors, motion } from './theme';
 
 const Stack = createNativeStackNavigator();
+const campusGeoJson = require('./data/milan_building_area_v2.geojson');
+const GeoJsonMap = Platform.OS === 'web' ? require('./components/GeoJsonMap.web').default : null;
+const renderCampusMap = GeoJsonMap
+  ? (props) => <GeoJsonMap geojson={campusGeoJson} label="Campus map near Milan Building" {...props} />
+  : undefined;
 
 const defaultPreferences = {
   voiceEnabled: true,
@@ -41,7 +48,8 @@ const linking = {
   config: {
     initialRouteName: 'Home',
     screens: {
-      Home: '',
+      Home: { path: '', alias: ['home'] },
+      LocalMap: 'map',
       BarrierInfo: 'barriers/:locationId',
       Settings: 'settings',
     },
@@ -62,7 +70,7 @@ export default function App() {
         <StatusBar style="dark" />
         <NavigationContainer theme={navigationTheme} linking={linking}>
           <Stack.Navigator
-            initialRouteName="Home"
+            initialRouteName={Platform.OS === 'web' ? 'Home' : 'LocalMap'}
             screenOptions={{
               headerBackTitle: 'Back',
               headerTintColor: colors.text,
@@ -70,9 +78,13 @@ export default function App() {
               animationDuration: motion.screenDuration,
             }}
           >
+            <Stack.Screen name="LocalMap" options={{ headerShown: false }}>
+              {() => renderCampusMap ? renderCampusMap() : <LocalMapScreen geojson={campusGeoJson} />}
+            </Stack.Screen>
             <Stack.Screen name="Home" options={{ title: 'Home', headerShown: false }}>
               {({ navigation }) => (
                 <HomeScreen
+                  renderMap={renderCampusMap}
                   barriers={mockBarriers}
                   markerSize={preferences.markerSize}
                   markerContrast={preferences.markerContrast}

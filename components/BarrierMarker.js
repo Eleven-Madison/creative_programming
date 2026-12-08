@@ -6,7 +6,9 @@ import BarrierBadge from './BarrierBadge';
 const marker = require('../assets/Barrier.png');
 const selectedMarker = require('../assets/GreenBarrier.png');
 
-export default function BarrierMarker({ name, position, selected, large, highContrast, markerAreaShift, onPress }) {
+export default function BarrierMarker({
+  name, position, selected, large, highContrast, anchoredToMap, markerAreaShift, onPress,
+}) {
   const pinSize = large
     ? (selected ? styles.largeSelectedPin : styles.largePin)
     : (selected ? styles.selectedPin : styles.pin);
@@ -14,6 +16,7 @@ export default function BarrierMarker({ name, position, selected, large, highCon
     () => markerAreaShift && Animated.multiply(markerAreaShift, position.y / 100),
     [markerAreaShift, position.y],
   );
+  const anchorHeight = large ? sizes.largeSelectedPinHeight : sizes.selectedPinHeight;
 
   return (
     <Animated.View
@@ -22,6 +25,7 @@ export default function BarrierMarker({ name, position, selected, large, highCon
         styles.anchor,
         large && styles.largeAnchor,
         { left: `${position.x}%`, top: `${position.y}%` },
+        anchoredToMap && { marginTop: -(anchorHeight + pinSize.height) / 2 },
         translateY && { transform: [{ translateY }] },
         selected && styles.selected,
       ]}
@@ -32,7 +36,12 @@ export default function BarrierMarker({ name, position, selected, large, highCon
           accessible={false}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={[styles.callout, position.y < 40 ? styles.calloutBelow : styles.calloutAbove]}
+          style={[
+            styles.callout,
+            position.y < 40 ? styles.calloutBelow : styles.calloutAbove,
+            anchoredToMap && position.x < 18 && styles.calloutRight,
+            anchoredToMap && position.x > 82 && styles.calloutLeft,
+          ]}
         >
           <BarrierBadge />
           <Text numberOfLines={2} style={[typography.caption, styles.calloutText]}>{name}</Text>
@@ -41,7 +50,7 @@ export default function BarrierMarker({ name, position, selected, large, highCon
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={name}
-        accessibilityState={{ expanded: selected }}
+        aria-expanded={selected}
         onPress={onPress}
         style={styles.marker}
       >
@@ -88,6 +97,8 @@ const styles = StyleSheet.create({
   },
   calloutAbove: { bottom: '100%' },
   calloutBelow: { top: '100%' },
+  calloutRight: { left: 0 },
+  calloutLeft: { left: sizes.touchTarget - sizes.markerCalloutWidth },
   calloutText: { flex: 1 },
   pin: { width: sizes.barrierPinWidth, height: sizes.barrierPinHeight },
   selectedPin: { width: sizes.selectedPinWidth, height: sizes.selectedPinHeight },
