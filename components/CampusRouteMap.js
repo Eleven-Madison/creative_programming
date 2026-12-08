@@ -1,0 +1,275 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, G, Path, Polyline, Text as MapText } from 'react-native-svg';
+import { colors, floatingShadow, radii, sizes, spacing } from '../theme';
+import {
+  CENTERED_CAMERA, MAP_ZOOM, constrainMapCamera, createMapFrame, mapTransform, visibleLabels, zoomMapCamera,
+} from './campusMapViewport';
+import { prepareGeoJsonMap } from './geoJsonMapGeometry';
+
+const geojson = require('../data/milan_building_area_v2.geojson');
+const map = prepareGeoJsonMap(geojson);
+const palette = {
+  ground: '#F1F3ED',
+  green: '#DCE7D7',
+  greenEdge: '#BCCFB9',
+  building: '#BAC9D6',
+  buildingEdge: '#627D92',
+  road: '#FFFCF6',
+  roadEdge: '#ADB5A8',
+  footway: '#547E70',
+  landmarkText: '#1E3547',
+  streetText: '#45554D',
+  line: '#086860',
+};
+
+const noRoute = [];
+const moveThreshold = 5;
+
+function touchPosition(touches) {
+  const [first, second] = touches;
+  if (!first) return null;
+  if (!second) return { x: first.pageX, y: first.pageY, distance: 0, count: 1 };
+  return {
+    x: (first.pageX + second.pageX) / 2,
+    y: (first.pageY + second.pageY) / 2,
+    distance: Math.hypot(first.pageX - second.pageX, first.pageY - second.pageY),
+    count: 2,
+  };
+}
+
+function ShapeLayer({ paths, ...props }) {
+  return (
+    <G {...props}>
+      {paths.map((d, index) => (
+        <Path key={index} d={d} fillRule="evenodd" vectorEffect="non-scaling-stroke" />
+      ))}
+    </G>
+  );
+}
+
+function MapButton({ label, disabled = false, onPress, children }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.button, pressed && styles.pressed, disabled && styles.disabled]}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+export default function CampusRouteMap({
+  points = noRoute, controlsHeight = 0, onBackgroundPress, onInteractionChange,
+}) {
+  const [viewport, setViewport] = useState({ width: 0, height: 0 });
+  const [camera, setCamera] = useState(CENTERED_CAMERA);
+  const gesture = useRef(null);
+  const latest = useRef(null);
+  const projectedRoute = useMemo(() => points.map(map.project), [points]);
+  const frame = createMapFrame(map, viewport, {
+    isRouteMap: true,
+    topInset: controlsHeight,
+    projectedRoute,
+  });
+
+  useEffect(() => setCamera(CENTERED_CAMERA), [points]);
+
+  function updateCamera(ratio, from, to) {
+    const scaledContent = {
+      width: map.contentSize.width * frame.scale,
+      height: map.contentSize.height * frame.scale,
+    };
+    setCamera(previous => {
+      const next = zoomMapCamera(previous, ratio, from, to);
+      const { x, y, zoom } = constrainMapCamera(next, viewport, scaledContent);
+      return x === previous.x && y === previous.y && zoom === previous.zoom ? previous : { x, y, zoom };
+    });
+  }
+
+  useLayoutEffect(() => {
+    latest.current = { frame, updateCamera, onBackgroundPress, onInteractionChange };
+  });
+
+  const panResponder = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderGrant: ({ nativeEvent }) => {
+      const { pageX, pageY, locationX, locationY, touches } = nativeEvent;
+      const position = touchPosition(touches);
+      const { centerX, centerY } = latest.current.frame;
+      gesture.current = {
+        position,
+        moved: position?.count > 1,
+        centerX: pageX - locationX + centerX,
+        centerY: pageY - locationY + centerY,
+      };
+      latest.current.onInteractionChange?.(true);
+    },
+    onPanResponderStart: ({ nativeEvent }) => {
+      const position = touchPosition(nativeEvent.touches);
+      if (gesture.current && position?.count === 2) {
+        gesture.current.position = position;
+        gesture.current.moved = true;
+      }
+    },
+    onPanResponderMove: ({ nativeEvent }) => {
+      const current = gesture.current;
+      const next = touchPosition(nativeEvent.touches);
+      if (!current || !next) return;
+      const previous = current.position;
+      if (!previous || previous.count !== next.count) {
+        current.position = next;
+        if (next.count === 2) current.moved = true;
+        return;
+      }
+      const movement = Math.hypot(next.x - previous.x, next.y - previous.y);
+      if (next.count === 1 && !current.moved && movement < moveThreshold) return;
+      current.position = next;
+      current.moved = true;
+      const from = { x: previous.x - current.centerX, y: previous.y - current.centerY };
+      const to = { x: next.x - current.centerX, y: next.y - current.centerY };
+      const ratio = next.count === 2 ? next.distance / Math.max(previous.distance, 1) : 1;
+      latest.current.updateCamera(ratio, from, to);
+    },
+    onPanResponderRelease: () => {
+      const wasTap = gesture.current && !gesture.current.moved;
+      gesture.current = null;
+      latest.current.onInteractionChange?.(false);
+      if (wasTap) latest.current.onBackgroundPress?.();
+    },
+    onPanResponderTerminate: () => {
+      gesture.current = null;
+      latest.current.onInteractionChange?.(false);
+    },
+    onShouldBlockNativeResponder: () => true,
+  }), []);
+
+  const { scale, x: originX, y: originY, toScreen } = mapTransform(frame, camera);
+  const routePins = projectedRoute.length ? [
+    { ...toScreen(projectedRoute[0]), radius: 12 },
+    { ...toScreen(projectedRoute.at(-1)), radius: 12 },
+  ] : [];
+  const [first, last] = routePins;
+  const labels = scale > 0 ? visibleLabels(
+    map.labels, toScreen, viewport, routePins, camera.zoom,
+    { topInset: frame.topInset, compactControls: frame.compactControls },
+  ) : [];
+
+  return (
+    <View
+      style={styles.map}
+      onLayout={({ nativeEvent: { layout: { width, height } } }) => {
+        setViewport(current => current.width === width && current.height === height ? current : { width, height });
+      }}
+    >
+      {scale > 0 && (
+        <Svg
+          pointerEvents="none" width="100%" height="100%"
+          viewBox={`0 0 ${viewport.width} ${viewport.height}`}
+          accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+        >
+          <G transform={`translate(${originX} ${originY}) scale(${scale})`} strokeLinejoin="round" strokeLinecap="round">
+            <ShapeLayer paths={map.paths.areas} fill={palette.green} stroke={palette.greenEdge} strokeWidth={1} />
+            <ShapeLayer paths={map.paths.roads} fill="none" stroke={palette.roadEdge} strokeWidth={7} />
+            <ShapeLayer paths={map.paths.roads} fill="none" stroke={palette.road} strokeWidth={5} />
+            <ShapeLayer paths={map.paths.footways} fill="none" stroke={palette.footway} strokeWidth={2.25} />
+            <ShapeLayer paths={map.paths.buildings} fill={palette.building} stroke={palette.buildingEdge} strokeWidth={1.25} />
+          </G>
+          {first && (
+            <Polyline
+              testID="calculated-route-line"
+              points={projectedRoute.map(point => {
+                const { x, y } = toScreen(point);
+                return `${x},${y}`;
+              }).join(' ')}
+              fill="none" stroke={palette.line} strokeWidth={5}
+              strokeLinejoin="round" strokeLinecap="round"
+            />
+          )}
+          {labels.map(({ name, x, y, angle, fontSize, isRoad, kind }) => {
+            const textProps = {
+              x, y, fontSize, fontWeight: isRoad ? '500' : '700',
+              alignmentBaseline: 'middle', textAnchor: 'middle',
+            };
+            const fill = isRoad || kind === 'area' ? palette.streetText : palette.landmarkText;
+            return (
+              <G key={name} transform={angle ? `rotate(${angle} ${x} ${y})` : undefined}>
+                <MapText {...textProps} fill="#FFF" stroke="#FFF" strokeWidth={2.5} strokeLinejoin="round">{name}</MapText>
+                <MapText {...textProps} fill={fill}>{name}</MapText>
+              </G>
+            );
+          })}
+          {first && (
+            <>
+              <Circle cx={first.x} cy={first.y} r={6} fill={colors.routeStart} stroke="#FFF" strokeWidth={2} />
+              <Circle cx={last.x} cy={last.y} r={6} fill={colors.routeEnd} stroke="#FFF" strokeWidth={2} />
+            </>
+          )}
+        </Svg>
+      )}
+      <View
+        {...panResponder.panHandlers}
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={labels.length ? `Campus route map. ${labels.map(({ name }) => name).join(', ')}` : 'Campus route map'}
+        accessibilityHint="Drag to pan, pinch or use the buttons to zoom."
+        style={StyleSheet.absoluteFill}
+      />
+      {scale > 0 && (
+        <View style={[styles.controls, frame.compactControls && styles.compactControls]}>
+          <MapButton label="Zoom in" disabled={camera.zoom >= MAP_ZOOM.max} onPress={() => updateCamera(MAP_ZOOM.step)}>
+            <Text style={styles.buttonText}>+</Text>
+          </MapButton>
+          <MapButton label="Zoom out" disabled={camera.zoom <= MAP_ZOOM.min} onPress={() => updateCamera(1 / MAP_ZOOM.step)}>
+            <Text style={styles.buttonText}>−</Text>
+          </MapButton>
+          <MapButton label={points.length ? 'Fit route' : 'Reset map view'} onPress={() => setCamera(CENTERED_CAMERA)}>
+            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={colors.text} strokeWidth={1.5}>
+              <Circle cx={12} cy={12} r={6} />
+              <Path d="M12 2v4m0 12v4M2 12h4m12 0h4" strokeLinecap="round" />
+            </Svg>
+          </MapButton>
+        </View>
+      )}
+      <View pointerEvents="none" style={styles.attributionArea}>
+        <Text style={styles.attribution}>{geojson.attribution} · ODbL</Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  map: { ...StyleSheet.absoluteFillObject, backgroundColor: palette.ground, overflow: 'hidden' },
+  controls: {
+    ...floatingShadow,
+    position: 'absolute',
+    bottom: 28,
+    right: spacing.lg,
+    borderRadius: radii.control,
+    backgroundColor: colors.surface,
+  },
+  compactControls: { flexDirection: 'row' },
+  button: {
+    width: sizes.touchTarget,
+    height: sizes.touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  buttonText: { color: colors.text, fontSize: 24, lineHeight: 28 },
+  pressed: { backgroundColor: colors.selected },
+  disabled: { opacity: 0.35 },
+  attributionArea: { position: 'absolute', alignSelf: 'center', bottom: spacing.xs },
+  attribution: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.sm,
+    color: palette.streetText,
+    fontSize: 11,
+    lineHeight: 15,
+  },
+});

@@ -5,7 +5,7 @@ import TravelModePicker from './TravelModePicker';
 
 export default function RouteEndpoints({
   origin, destination, status, canSearch, onBack, onOriginChange, onDestinationChange,
-  onStatusChange, onSearch,
+  onOriginFocus, onDestinationFocus, onStatusChange, onSearch, modeNote,
 }) {
   const destinationInput = useRef(null);
 
@@ -21,6 +21,7 @@ export default function RouteEndpoints({
             placeholder="Enter a starting point"
             value={origin}
             onChangeText={onOriginChange}
+            onFocus={onOriginFocus}
             dotColor={colors.routeStart}
             returnKeyType="next"
             submitBehavior="submit"
@@ -32,12 +33,14 @@ export default function RouteEndpoints({
             placeholder="Enter a destination"
             value={destination}
             onChangeText={onDestinationChange}
+            onFocus={onDestinationFocus}
             dotColor={colors.routeEnd}
             returnKeyType="search"
             onSubmitEditing={onSearch}
           />
         </View>
         <TravelModePicker compact value={status} onChange={onStatusChange} />
+        {!!modeNote && <Text style={styles.modeNote}>{modeNote}</Text>}
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ disabled: !canSearch }}
@@ -102,6 +105,7 @@ const styles = StyleSheet.create({
     minHeight: sizes.touchTarget,
     paddingVertical: spacing.xs,
   },
+  modeNote: { ...typography.caption, paddingHorizontal: spacing.xs, paddingBottom: spacing.xs },
   search: {
     minHeight: sizes.touchTarget,
     alignItems: 'center',

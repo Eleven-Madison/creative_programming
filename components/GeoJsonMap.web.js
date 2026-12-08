@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import useMapCamera from '../hooks/useMapCamera.web';
 import { colors, floatingShadow, radii, sizes, spacing } from '../theme';
 import { prepareGeoJsonMap } from './geoJsonMapGeometry';
+import { createMapFrame, mapTransform, visibleLabels } from './campusMapViewport';
 
 const mapColors = {
   ground: '#f1f3ed',
@@ -15,55 +16,12 @@ const mapColors = {
   footway: '#547e70',
   landmarkText: '#1e3547',
   streetText: '#45554d',
+  route: '#086860',
 };
 
 const emptySize = { width: 0, height: 0 };
 const noMarkers = [];
-
-function overlaps(a, b) {
-  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-}
-
-function visibleLabels(labels, toScreen, viewport, markers, zoom, isHome, controlsHidden) {
-  const { width, height } = viewport;
-  const occupied = markers.map(({ x, y }) => ({ left: x - 15, top: y - 43, right: x + 15, bottom: y + 3 }));
-  if (!controlsHidden) occupied.push({
-    left: width - 63, top: height - (isHome ? 246 : 166), right: width, bottom: height,
-  });
-  const result = [];
-
-  for (const { text, shortText, kind, priority, anchors } of labels) {
-    if (priority < 40 && width < 600 && zoom < 1.5) continue;
-    const isRoad = kind === 'road';
-    const name = shortText && width < 600 && zoom < 1.9 ? shortText : text;
-    const fontSize = isRoad ? 11 : 13;
-    const halfWidth = name.length * fontSize * (isRoad ? 0.27 : 0.28) + 4;
-    const halfHeight = fontSize / 2 + 3;
-    const offsets = isRoad ? [[0, 0]] : [[0, 0], [0, -17], [0, 17], [-18, 0], [18, 0], [0, -29], [0, 29]];
-    for (const anchor of anchors) {
-      const point = toScreen(anchor);
-      const angle = anchor.angle ?? 0;
-      const radians = angle * Math.PI / 180;
-      const boundX = Math.abs(Math.cos(radians)) * halfWidth + Math.abs(Math.sin(radians)) * halfHeight;
-      const boundY = Math.abs(Math.sin(radians)) * halfWidth + Math.abs(Math.cos(radians)) * halfHeight;
-      let placed = false;
-
-      for (const [offsetX, offsetY] of offsets) {
-        const x = point.x + offsetX + (isRoad ? 8 * Math.sin(radians) : 0);
-        const y = point.y + offsetY - (isRoad ? 8 * Math.cos(radians) : 0);
-        const box = { left: x - boundX, right: x + boundX, top: y - boundY, bottom: y + boundY };
-        if (box.left < 8 || box.right > width - 8 || box.top < (isHome ? 82 : 8) ||
-          box.bottom > height - (isHome ? 93 : 20) || occupied.some(other => overlaps(box, other))) continue;
-        occupied.push(box);
-        result.push({ name, x, y, angle, fontSize, isRoad, kind });
-        placed = true;
-        break;
-      }
-      if (placed) break;
-    }
-  }
-  return result;
-}
+const noRoute = [];
 
 function MapShapeLayer({ paths, ...props }) {
   return (
@@ -96,30 +54,33 @@ function MapButton({ label, onPress, disabled = false, children }) {
 
 export default function GeoJsonMap({
   geojson, style, label = 'Campus map', renderMarkers, markerCoordinates = noMarkers,
-  onBackgroundPress, controlsHidden = false,
+  onBackgroundPress, controlsHidden = false, routePoints, topInset = 0, isRouteMap = false,
 }) {
   const map = useMemo(() => prepareGeoJsonMap(geojson), [geojson]);
   const [viewport, setViewport] = useState(emptySize);
   const isHome = Boolean(renderMarkers);
-  const baseScale = map ? Math.max(0, Math.min(
-    (viewport.width - 36) / map.focusSize.width,
-    (viewport.height - (isHome ? 168 : 36)) / map.focusSize.height,
-  )) : 0;
+  const projectedRoute = useMemo(() => (
+    map && routePoints?.length ? routePoints.map(map.project) : noRoute
+  ), [map, routePoints]);
+  const frame = createMapFrame(map, viewport, { isHome, isRouteMap, topInset, projectedRoute });
   const contentSize = map ? {
-    width: map.contentSize.width * baseScale,
-    height: map.contentSize.height * baseScale,
+    width: map.contentSize.width * frame.scale,
+    height: map.contentSize.height * frame.scale,
   } : emptySize;
   const {
     camera, surfaceRef, gestureProps, zoomIn, zoomOut, reset, canZoomIn, canZoomOut, isDragging,
-  } = useMapCamera(viewport, contentSize, onBackgroundPress);
-  const scale = baseScale * camera.zoom;
-  const offsetX = viewport.width / 2 + camera.x;
-  const offsetY = viewport.height / 2 + camera.y;
-  const toScreen = ({ x, y }) => ({ x: offsetX + scale * x, y: offsetY + scale * y });
+  } = useMapCamera(viewport, contentSize, onBackgroundPress, {
+    x: frame.centerX, y: frame.centerY, resetKey: projectedRoute,
+  });
+  const { scale, x: offsetX, y: offsetY, toScreen } = mapTransform(frame, camera);
   const ready = map && scale > 0;
+  const screenRoute = ready && projectedRoute.length ? projectedRoute.map(toScreen) : noRoute;
+  const routeEnds = screenRoute.length ? [screenRoute[0], screenRoute.at(-1)] : noRoute;
+  const visibleMarkers = ready ? markerCoordinates.map(position => toScreen(map.project(position))) : noMarkers;
   const labels = ready ? visibleLabels(
-    map.labels, toScreen, viewport, markerCoordinates.map(position => toScreen(map.project(position))),
-    camera.zoom, isHome, controlsHidden,
+    map.labels, toScreen, viewport,
+    [...visibleMarkers, ...routeEnds.map(point => ({ ...point, radius: 10 }))],
+    camera.zoom, { isHome, controlsHidden, topInset: frame.topInset, compactControls: frame.compactControls },
   ) : [];
 
   function measure({ nativeEvent: { layout: { width, height } } }) {
@@ -156,6 +117,16 @@ export default function GeoJsonMap({
               <MapShapeLayer paths={map.paths.footways} fill="none" stroke={mapColors.footway} strokeWidth={2.25} />
               <MapShapeLayer paths={map.paths.buildings} fill={mapColors.building} stroke={mapColors.buildingEdge} strokeWidth={1.25} />
             </g>
+            {screenRoute.length >= 2 && (
+              <g strokeLinejoin="round" strokeLinecap="round" fill="none">
+                <polyline points={screenRoute.map(({ x, y }) => `${x},${y}`).join(' ')}
+                  data-testid="calculated-route-line" stroke={mapColors.route} strokeWidth={5} />
+                {routeEnds.map(({ x, y }, index) => (
+                  <circle key={index} cx={x} cy={y} r={6}
+                    fill={index === 0 ? colors.routeStart : colors.routeEnd} stroke="#fff" strokeWidth={2} />
+                ))}
+              </g>
+            )}
             <g textAnchor="middle" dominantBaseline="central" fontFamily="system-ui, sans-serif"
               stroke="#fff" strokeWidth={3} strokeLinejoin="round" paintOrder="stroke">
               {labels.map(({ name, x, y, angle, fontSize, isRoad, kind }) => (
@@ -182,7 +153,7 @@ export default function GeoJsonMap({
         </View>
       )}
       {ready && !controlsHidden && (
-        <View style={[styles.controls, isHome && styles.homeControls]}>
+        <View style={[styles.controls, isHome && styles.homeControls, frame.compactControls && styles.compactControls]}>
           <MapButton label="Zoom in" disabled={!canZoomIn} onPress={zoomIn}>
             <Text style={styles.buttonText}>+</Text>
           </MapButton>
@@ -200,7 +171,7 @@ export default function GeoJsonMap({
       )}
       {ready && geojson.attribution && (
         <View pointerEvents="none" style={styles.attributionArea}>
-          <Text style={styles.attribution}>{geojson.attribution}</Text>
+          <Text style={styles.attribution}>{geojson.attribution}{isRouteMap ? ' · ODbL' : ''}</Text>
         </View>
       )}
     </View>
@@ -219,6 +190,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   homeControls: { bottom: 100 },
+  compactControls: { flexDirection: 'row' },
   button: {
     width: sizes.touchTarget,
     height: sizes.touchTarget,
