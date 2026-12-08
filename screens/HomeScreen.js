@@ -11,7 +11,7 @@ import { colors, floatingShadow, sizes, spacing } from '../theme';
 const profileIcon = require('../assets/Personalise.png');
 
 export default function HomeScreen({
-  renderMap, barriers = [], onBarrierDetails, onVoicePress, onProfilePress, onRouteRequest,
+  renderMap, mapFallback, barriers = [], onBarrierDetails, onVoicePress, onProfilePress, onRouteRequest,
   markerSize, markerContrast,
 }) {
   const [travelMode, setTravelMode] = useState('cycling');
@@ -71,14 +71,14 @@ export default function HomeScreen({
 
   return (
     <View style={styles.screen}>
-      {renderMap && (
-        <View style={StyleSheet.absoluteFill}>
-          {renderMap({
+      {(renderMap || mapFallback) && (
+        <View pointerEvents={renderMap ? 'auto' : 'none'} style={StyleSheet.absoluteFill}>
+          {renderMap ? renderMap({
             renderMarkers,
             markerCoordinates: mapBarriers.map(({ mapCoordinate }) => mapCoordinate),
             onBackgroundPress: () => sheet.current?.close(),
             controlsHidden: Boolean(selectedBarrier),
-          })}
+          }) : mapFallback}
         </View>
       )}
       <SafeAreaView pointerEvents="box-none" style={styles.overlay}>

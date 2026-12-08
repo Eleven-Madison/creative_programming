@@ -50,6 +50,7 @@ const linking = {
     screens: {
       Home: { path: '', alias: ['home'] },
       LocalMap: 'map',
+      NavMap: 'route',
       BarrierInfo: 'barriers/:locationId',
       Settings: 'settings',
     },
@@ -70,7 +71,7 @@ export default function App() {
         <StatusBar style="dark" />
         <NavigationContainer theme={navigationTheme} linking={linking}>
           <Stack.Navigator
-            initialRouteName={Platform.OS === 'web' ? 'Home' : 'LocalMap'}
+            initialRouteName="Home"
             screenOptions={{
               headerBackTitle: 'Back',
               headerTintColor: colors.text,
@@ -85,6 +86,7 @@ export default function App() {
               {({ navigation }) => (
                 <HomeScreen
                   renderMap={renderCampusMap}
+                  mapFallback={renderCampusMap ? undefined : <LocalMapScreen geojson={campusGeoJson} />}
                   barriers={mockBarriers}
                   markerSize={preferences.markerSize}
                   markerContrast={preferences.markerContrast}

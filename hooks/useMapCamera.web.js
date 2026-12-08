@@ -1,19 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const MIN_ZOOM = 0.75;
-const MAX_ZOOM = 5;
-const ZOOM_STEP = 1.35;
+import { CENTERED_CAMERA, MAP_ZOOM, clamp, constrainMapCamera, zoomMapCamera } from '../components/campusMapViewport';
+
 const DRAG_THRESHOLD = 5;
-const CENTERED = { zoom: 1, x: 0, y: 0 };
-
-function clamp(value, min, max) {
-  return Math.min(max, Math.max(min, value));
-}
-
-function panLimit(viewportSize, contentSize) {
-  return Math.max(0, (contentSize - viewportSize) / 2) +
-    Math.min(viewportSize * 0.22, contentSize * 0.3);
-}
 
 function pointerPosition(event) {
   return { x: event.clientX, y: event.clientY };
@@ -23,25 +12,29 @@ function midpoint(a, b) {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }
 
-export default function useMapCamera(viewport, contentSize, onBackgroundPress) {
-  const [camera, setCamera] = useState(CENTERED);
+export default function useMapCamera(viewport, contentSize, onBackgroundPress, focus) {
+  const [camera, setCamera] = useState(CENTERED_CAMERA);
   const [isDragging, setIsDragging] = useState(false);
   const surfaceRef = useRef(null);
   const pointers = useRef(new Map());
   const moved = useRef(false);
   const { width, height } = viewport;
   const { width: contentWidth, height: contentHeight } = contentSize;
+  const centerX = focus?.x ?? width / 2;
+  const centerY = focus?.y ?? height / 2;
+  const resetKey = focus?.resetKey;
+
+  useEffect(() => {
+    setCamera(CENTERED_CAMERA);
+  }, [resetKey]);
 
   const updateCamera = useCallback((update) => {
     setCamera((previous) => {
-      const { zoom, x, y } = update(previous);
-      const xLimit = panLimit(width, contentWidth * zoom);
-      const yLimit = panLimit(height, contentHeight * zoom);
-      const nextX = clamp(x, -xLimit, xLimit);
-      const nextY = clamp(y, -yLimit, yLimit);
-      return zoom === previous.zoom && nextX === previous.x && nextY === previous.y
+      const next = constrainMapCamera(update(previous),
+        { width, height }, { width: contentWidth, height: contentHeight });
+      return next.zoom === previous.zoom && next.x === previous.x && next.y === previous.y
         ? previous
-        : { zoom, x: nextX, y: nextY };
+        : next;
     });
   }, [width, height, contentWidth, contentHeight]);
 
@@ -53,16 +46,8 @@ export default function useMapCamera(viewport, contentSize, onBackgroundPress) {
     updateCamera((current) => ({ ...current, x: current.x + x, y: current.y + y }));
   };
 
-  const zoomBy = useCallback((ratio, from = CENTERED, to = from) => {
-    updateCamera((current) => {
-      const zoom = clamp(current.zoom * ratio, MIN_ZOOM, MAX_ZOOM);
-      const scale = zoom / current.zoom;
-      return {
-        zoom,
-        x: to.x + (current.x - from.x) * scale,
-        y: to.y + (current.y - from.y) * scale,
-      };
-    });
+  const zoomBy = useCallback((ratio, from, to) => {
+    updateCamera((current) => zoomMapCamera(current, ratio, from, to));
   }, [updateCamera]);
 
   useEffect(() => {
@@ -72,7 +57,7 @@ export default function useMapCamera(viewport, contentSize, onBackgroundPress) {
     function onWheel(event) {
       event.preventDefault();
       const bounds = surface.getBoundingClientRect();
-      const center = { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 };
+      const center = { x: bounds.left + centerX, y: bounds.top + centerY };
       const point = pointerPosition(event);
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? bounds.height : 1;
       const amount = clamp(event.deltaY * unit, -100, 100);
@@ -81,11 +66,11 @@ export default function useMapCamera(viewport, contentSize, onBackgroundPress) {
 
     surface.addEventListener('wheel', onWheel, { passive: false });
     return () => surface.removeEventListener('wheel', onWheel);
-  }, [zoomBy]);
+  }, [zoomBy, centerX, centerY]);
 
-  const zoomIn = () => zoomBy(ZOOM_STEP);
-  const zoomOut = () => zoomBy(1 / ZOOM_STEP);
-  const reset = () => setCamera(CENTERED);
+  const zoomIn = () => zoomBy(MAP_ZOOM.step);
+  const zoomOut = () => zoomBy(1 / MAP_ZOOM.step);
+  const reset = () => setCamera(CENTERED_CAMERA);
 
   function onPointerDown(event) {
     const active = pointers.current;
@@ -122,8 +107,8 @@ export default function useMapCamera(viewport, contentSize, onBackgroundPress) {
     const distance = Math.hypot(next.x - other.x, next.y - other.y);
     const bounds = event.currentTarget.getBoundingClientRect();
     const from = midpoint(previous, other);
-    from.x -= bounds.left + bounds.width / 2;
-    from.y -= bounds.top + bounds.height / 2;
+    from.x -= bounds.left + centerX;
+    from.y -= bounds.top + centerY;
     zoomBy(distance / Math.max(previousDistance, 1), from, { x: from.x + dx / 2, y: from.y + dy / 2 });
   }
 
@@ -172,8 +157,8 @@ export default function useMapCamera(viewport, contentSize, onBackgroundPress) {
     zoomIn,
     zoomOut,
     reset,
-    canZoomIn: camera.zoom < MAX_ZOOM,
-    canZoomOut: camera.zoom > MIN_ZOOM,
+    canZoomIn: camera.zoom < MAP_ZOOM.max,
+    canZoomOut: camera.zoom > MAP_ZOOM.min,
     isDragging,
   };
 }
