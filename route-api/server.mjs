@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
+import { campusMapLabels } from '../data/campusMapLabels.js';
 
 const source = process.argv[2] ?? 'data/milan_building_area_v2.geojson';
 const map = JSON.parse(readFileSync(source, 'utf8'));
@@ -86,6 +87,53 @@ function coordinate(value) {
     Math.abs(lon) <= 180 && Math.abs(lat) <= 90 ? [lon, lat] : null;
 }
 
+const normalize = (value) => value?.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
+const searchIndex = new Map();
+for (const feature of map.features) {
+  const label = campusMapLabels[feature.id ?? feature.properties?.['@id']];
+  const names = [feature.properties?.name, feature.properties?.['name:en'], label?.text, label?.shortText];
+  if (label?.text === 'Milan Building') names.push('Milano Building');
+  for (const name of new Set(names.map(normalize).filter(Boolean))) {
+    if (!searchIndex.has(name)) searchIndex.set(name, []);
+    searchIndex.get(name).push(feature);
+  }
+}
+
+function inMap([lon, lat]) {
+  if (!map.bbox) return true;
+  const [west, south, east, north] = map.bbox;
+  return lon >= west && lon <= east && lat >= south && lat <= north;
+}
+
+function resolve(value) {
+  const point = coordinate(value);
+  if (point) return { match: snap(point) };
+  const input = normalize(value);
+  if (!input) return {};
+  const candidates = searchIndex.get(input) ?? [];
+  const streets = candidates.flatMap(({ geometry, properties }) => {
+    if (!properties?.highway) return [];
+    if (geometry?.type === 'LineString') return geometry.coordinates;
+    if (geometry?.type === 'MultiLineString') return geometry.coordinates.flat();
+    return [];
+  }).filter(inMap).map(point => nodes.get(key(point))).filter(Boolean);
+  if (streets.length) return { match: { node: streets[Math.floor(streets.length / 2)], distance: 0 } };
+  const places = candidates.filter(({ geometry }) => geometry?.type === 'Point' ||
+    geometry?.type === 'Polygon' || geometry?.type === 'MultiPolygon');
+  if (places.length !== 1) return {};
+  const { geometry } = places[0];
+  const points = geometry.type === 'Point' ? [geometry.coordinates]
+    : geometry.type === 'Polygon' ? geometry.coordinates[0]
+      : geometry.coordinates.flatMap(polygon => polygon[0]);
+  // Use the nearby mapped road at the building boundary until entrances are surveyed.
+  let match;
+  for (const boundary of points) {
+    const candidate = snap(boundary);
+    if (candidate && (!match || candidate.distance < match.distance)) match = candidate;
+  }
+  return { match };
+}
+
 function send(res, status, data) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -101,15 +149,17 @@ const server = createServer((req, res) => {
     res.setHeader('Allow', 'GET');
     return send(res, 405, { error: 'Method not allowed' });
   }
-  const origin = coordinate(url.searchParams.get('origin'));
-  const destination = coordinate(url.searchParams.get('destination'));
+  const origin = url.searchParams.get('origin')?.trim();
+  const destination = url.searchParams.get('destination')?.trim();
   const mode = url.searchParams.get('mode') ?? 'walking';
   if (!origin || !destination || !['walking', 'avoid-known-steps'].includes(mode)) {
-    return send(res, 400, { error: 'Supply origin and destination as longitude,latitude and a supported mode' });
+    return send(res, 400, { error: 'Supply two campus place names or longitude,latitude coordinates.' });
   }
-  const from = snap(origin);
-  const to = snap(destination);
-  if (!from || !to) return send(res, 422, { error: 'Point is more than 35 metres from a mapped road vertex' });
+  const { match: from } = resolve(origin);
+  const { match: to } = resolve(destination);
+  if (!from || !to) {
+    return send(res, 422, { error: `Cannot match "${!from ? origin : destination}" to a nearby mapped campus road.` });
+  }
   const result = route(from.node, to.node, mode === 'avoid-known-steps');
   if (!result) return send(res, 404, { error: 'No connected route found' });
   return send(res, 200, {
