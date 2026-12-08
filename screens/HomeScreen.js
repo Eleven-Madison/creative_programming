@@ -11,13 +11,15 @@ import { colors, floatingShadow, sizes, spacing } from '../theme';
 const profileIcon = require('../assets/Personalise.png');
 
 export default function HomeScreen({
-  map, barriers = [], onBarrierDetails, onVoicePress, onProfilePress, onRouteRequest,
+  renderMap, barriers = [], onBarrierDetails, onVoicePress, onProfilePress, onRouteRequest,
   markerSize, markerContrast,
 }) {
   const [travelMode, setTravelMode] = useState('cycling');
   const [preview, setPreview] = useState(null);
   const [markerAreaHeight, setMarkerAreaHeight] = useState(0);
   const sheet = useRef(null);
+  const mapBarriers = renderMap ? barriers.filter(({ mapCoordinate }) => mapCoordinate) : [];
+  const fallbackBarriers = renderMap ? barriers.filter(({ mapCoordinate }) => !mapCoordinate) : barriers;
   const selectedBarrier = barriers.find(({ id }) => id === preview?.id);
   const sheetLift = selectedBarrier ? preview.lift : null;
   const sheetHeight = selectedBarrier ? preview.height : 0;
@@ -41,9 +43,44 @@ export default function HomeScreen({
     }
   }
 
+  function renderBarrierMarker({ id, name }, position, anchoredToMap = false) {
+    return (
+      <BarrierMarker
+        key={id}
+        name={name}
+        position={position}
+        anchoredToMap={anchoredToMap}
+        large={markerSize === 'large'}
+        highContrast={markerContrast === 'high'}
+        selected={id === selectedBarrier?.id}
+        markerAreaShift={anchoredToMap ? null : markerAreaShift}
+        onPress={() => selectBarrier(id)}
+      />
+    );
+  }
+
+  function renderMarkers(projectCoordinate) {
+    return mapBarriers.map((barrier) => {
+      const position = projectCoordinate(barrier.mapCoordinate);
+      if (!position || position.x < 0 || position.x > 100 || position.y < 0 || position.y > 100) {
+        return null;
+      }
+      return renderBarrierMarker(barrier, position, true);
+    });
+  }
+
   return (
     <View style={styles.screen}>
-      <View style={StyleSheet.absoluteFill}>{map}</View>
+      {renderMap && (
+        <View style={StyleSheet.absoluteFill}>
+          {renderMap({
+            renderMarkers,
+            markerCoordinates: mapBarriers.map(({ mapCoordinate }) => mapCoordinate),
+            onBackgroundPress: () => sheet.current?.close(),
+            controlsHidden: Boolean(selectedBarrier),
+          })}
+        </View>
+      )}
       <SafeAreaView pointerEvents="box-none" style={styles.overlay}>
         <View pointerEvents="box-none" style={[styles.controls, styles.inset]}>
           <SearchBar
@@ -61,18 +98,7 @@ export default function HomeScreen({
             style={[styles.controls, styles.markerArea]}
             onLayout={({ nativeEvent }) => setMarkerAreaHeight(nativeEvent.layout.height)}
           >
-            {barriers.map(({ id, name, previewPosition }) => (
-              <BarrierMarker
-                key={id}
-                name={name}
-                position={previewPosition}
-                large={markerSize === 'large'}
-                highContrast={markerContrast === 'high'}
-                selected={id === selectedBarrier?.id}
-                markerAreaShift={markerAreaShift}
-                onPress={() => selectBarrier(id)}
-              />
-            ))}
+            {fallbackBarriers.map((barrier) => renderBarrierMarker(barrier, barrier.previewPosition))}
           </View>
           <View
             pointerEvents={selectedBarrier ? 'none' : 'box-none'}
