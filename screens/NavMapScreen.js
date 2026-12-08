@@ -1,14 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Polyline } from 'react-native-svg';
 import { prepareGeoJsonMap } from '../components/geoJsonMapGeometry';
 import RouteEndpoints from '../components/RouteEndpoints';
+import { campusMapLabels } from '../data/campusMapLabels';
 import { colors, spacing, typography } from '../theme';
 
 const geojson = require('../data/milan_building_area_v2.geojson');
 const map = prepareGeoJsonMap(geojson);
 const api = (process.env.EXPO_PUBLIC_ROUTE_API_URL || 'http://localhost:3002').replace(/\/+$/, '');
+const normalize = (text) => text.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
+const places = geojson.features.flatMap(({ id, properties }) => {
+  const label = campusMapLabels[id ?? properties?.['@id']];
+  if (!label) return [];
+  const title = label.shortText || properties?.['name:en'] || label.text;
+  const names = [title, label.text, label.shortText, properties?.name, properties?.['name:en']];
+  return [{ id: id ?? properties['@id'], title, subtitle: properties?.name, names: names.filter(Boolean).map(normalize) }];
+});
+
+function suggest(value) {
+  const query = normalize(value);
+  if (!query || places.some(place => place.names.includes(query))) return [];
+  const matches = places.filter(place => place.names.some(name => name.includes(query)));
+  return matches.sort((a, b) => Number(b.names.some(name => name.startsWith(query))) -
+    Number(a.names.some(name => name.startsWith(query)))).slice(0, 5);
+}
+
 function RouteMap({ points = [] }) {
   const { paths, project, focusSize } = map;
   const projected = points.map(project);
@@ -46,6 +64,7 @@ export default function NavMapScreen({ route, navigation }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [editing, setEditing] = useState('destination');
   const request = useRef(null);
   useEffect(() => () => request.current?.abort(), []);
 
@@ -58,8 +77,14 @@ export default function NavMapScreen({ route, navigation }) {
     setLoading(false);
   }
 
+  function edit(field, value) {
+    setEditing(field);
+    change(field === 'origin' ? setOrigin : setDestination, value);
+  }
+
   async function findRoutes() {
     Keyboard.dismiss();
+    setEditing(null);
     const start = origin.trim();
     const end = destination.trim();
     if (!start || !end) return;
@@ -82,14 +107,33 @@ export default function NavMapScreen({ route, navigation }) {
     }
   }
 
+  const suggestions = editing ? suggest(editing === 'origin' ? origin : destination) : [];
   return (
     <SafeAreaView style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <RouteEndpoints origin={origin} destination={destination} status={status}
           canSearch={!!origin.trim() && !!destination.trim() && !loading}
           onBack={() => navigation.goBack()} onSearch={findRoutes}
-          onOriginChange={value => change(setOrigin, value)}
-          onDestinationChange={value => change(setDestination, value)} onStatusChange={setStatus} />
+          onOriginChange={value => edit('origin', value)}
+          onDestinationChange={value => edit('destination', value)} onStatusChange={setStatus} />
+        {suggestions.length > 0 && (
+          <View style={styles.suggestions}>
+            <Text style={styles.suggestionHeading}>
+              {editing === 'origin' ? 'Start suggestions' : 'Destination suggestions'}
+            </Text>
+            {suggestions.map(place => (
+              <Pressable key={place.id} accessibilityRole="button"
+                style={({ pressed }) => [styles.suggestion, pressed && styles.pressed]}
+                onPress={() => {
+                  change(editing === 'origin' ? setOrigin : setDestination, place.title);
+                  setEditing(null);
+                }}>
+                <Text style={typography.button}>{place.title}</Text>
+                {!!place.subtitle && <Text style={typography.caption}>{place.subtitle}</Text>}
+              </Pressable>
+            ))}
+          </View>
+        )}
         <RouteMap points={result?.geometry.coordinates} />
         <Text accessibilityLiveRegion="polite" style={typography.body}>
           {loading ? 'Finding route…' : error || (result ? `Calculated route · ${result.distanceMeters} m` : '')}
@@ -102,6 +146,10 @@ export default function NavMapScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.routeBackground },
   content: { alignSelf: 'center', width: '100%', maxWidth: 720, padding: spacing.md, gap: spacing.sm },
+  suggestions: { backgroundColor: colors.surface, borderRadius: 12, overflow: 'hidden' },
+  suggestionHeading: { ...typography.caption, paddingHorizontal: spacing.md, paddingTop: spacing.sm },
+  suggestion: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: 44 },
+  pressed: { backgroundColor: colors.selected },
   map: { height: 320, backgroundColor: '#F4F6F1', borderRadius: 12, overflow: 'hidden' },
   attribution: { position: 'absolute', right: 6, bottom: 4, padding: 2, backgroundColor: '#F4F6F1', fontSize: 10 },
 });
