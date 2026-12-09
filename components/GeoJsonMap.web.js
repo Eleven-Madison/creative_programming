@@ -1,9 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import useCampusLocation from '../hooks/useCampusLocation';
 import useMapCamera from '../hooks/useMapCamera.web';
 import { colors, floatingShadow, radii, sizes, spacing } from '../theme';
 import { prepareGeoJsonMap } from './geoJsonMapGeometry';
 import { createMapFrame, mapTransform, visibleLabels } from './campusMapViewport';
+import UserLocationMarker, {
+  UserLocationButton, UserLocationFeedback, userLocationMarkerRadius,
+} from './UserLocationMarker';
 
 const mapColors = {
   ground: '#f1f3ed',
@@ -58,6 +62,8 @@ export default function GeoJsonMap({
 }) {
   const map = useMemo(() => prepareGeoJsonMap(geojson), [geojson]);
   const [viewport, setViewport] = useState(emptySize);
+  const { coordinate, message, locating, locate } = useCampusLocation();
+  const latestCenter = useRef(null);
   const isHome = Boolean(renderMarkers);
   const projectedRoute = useMemo(() => (
     map && routePoints?.length ? routePoints.map(map.project) : noRoute
@@ -68,7 +74,7 @@ export default function GeoJsonMap({
     height: map.contentSize.height * frame.scale,
   } : emptySize;
   const {
-    camera, surfaceRef, gestureProps, zoomIn, zoomOut, reset, canZoomIn, canZoomOut, isDragging,
+    camera, surfaceRef, gestureProps, zoomIn, zoomOut, reset, centerOn, canZoomIn, canZoomOut, isDragging,
   } = useMapCamera(viewport, contentSize, onBackgroundPress, {
     x: frame.centerX, y: frame.centerY, resetKey: projectedRoute,
   });
@@ -77,11 +83,22 @@ export default function GeoJsonMap({
   const screenRoute = ready && projectedRoute.length ? projectedRoute.map(toScreen) : noRoute;
   const routeEnds = screenRoute.length ? [screenRoute[0], screenRoute.at(-1)] : noRoute;
   const visibleMarkers = ready ? markerCoordinates.map(position => toScreen(map.project(position))) : noMarkers;
+  const userPoint = ready && coordinate ? toScreen(map.project(coordinate)) : null;
   const labels = ready ? visibleLabels(
     map.labels, toScreen, viewport,
-    [...visibleMarkers, ...routeEnds.map(point => ({ ...point, radius: 10 }))],
+    [
+      ...visibleMarkers,
+      ...routeEnds.map(point => ({ ...point, radius: 10 })),
+      ...(userPoint ? [{ ...userPoint, radius: userLocationMarkerRadius }] : []),
+    ],
     camera.zoom, { isHome, controlsHidden, topInset: frame.topInset, compactControls: frame.compactControls },
   ) : [];
+
+  useLayoutEffect(() => {
+    latestCenter.current = position => {
+      if (ready) centerOn(frame, map.project(position));
+    };
+  });
 
   function measure({ nativeEvent: { layout: { width, height } } }) {
     setViewport(previous => previous.width === width && previous.height === height ? previous : { width, height });
@@ -152,6 +169,7 @@ export default function GeoJsonMap({
           })}
         </View>
       )}
+      <UserLocationMarker point={userPoint} />
       {ready && !controlsHidden && (
         <View style={[styles.controls, isHome && styles.homeControls, frame.compactControls && styles.compactControls]}>
           <MapButton label="Zoom in" disabled={!canZoomIn} onPress={zoomIn}>
@@ -167,7 +185,11 @@ export default function GeoJsonMap({
               <path d="M12 2v4m0 12v4M2 12h4m12 0h4" />
             </svg>
           </MapButton>
+          <UserLocationButton locating={locating} onPress={() => locate(position => latestCenter.current(position))} />
         </View>
+      )}
+      {!controlsHidden && (
+        <UserLocationFeedback message={message} style={isHome ? styles.homeControls : frame.compactControls && styles.compactFeedback} />
       )}
       {ready && geojson.attribution && (
         <View pointerEvents="none" style={styles.attributionArea}>
@@ -191,6 +213,7 @@ const styles = StyleSheet.create({
   },
   homeControls: { bottom: 100 },
   compactControls: { flexDirection: 'row' },
+  compactFeedback: { bottom: 78, right: spacing.lg },
   button: {
     width: sizes.touchTarget,
     height: sizes.touchTarget,

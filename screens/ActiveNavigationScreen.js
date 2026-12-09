@@ -5,13 +5,15 @@ import CampusRouteMap from '../components/CampusRouteMap';
 import NavigationGuidance from '../components/NavigationGuidance';
 import RouteActionBar from '../components/RouteActionBar';
 import SlideIn from '../components/SlideIn';
+import useCampusLocation from '../hooks/useCampusLocation';
 import useReducedMotion from '../hooks/useReducedMotion';
 import { hasMappedLine, routeModeLabel } from '../services/campusRouteResult.mjs';
 import { colors, motion, radii, sizes, spacing, typography } from '../theme';
 
 export default function ActiveNavigationScreen({ route, navigation }) {
-  const { destination, result } = route.params ?? {};
+  const { destination, result, travelPreference } = route.params ?? {};
   const hasRoute = hasMappedLine(result) && result.distanceMeters > 0;
+  const { coordinate, locating, message } = useCampusLocation();
   const reduceMotion = useReducedMotion();
   const [ending, setEnding] = useState(false);
   const [controlsHeight, setControlsHeight] = useState(0);
@@ -75,6 +77,10 @@ export default function ActiveNavigationScreen({ route, navigation }) {
               destination={destination}
               distanceMeters={result.distanceMeters}
               modeLabel={routeModeLabel(result.mode)}
+              travelPreference={travelPreference}
+              hasLocation={Boolean(coordinate)}
+              locating={locating}
+              locationMessage={message}
             />
           </SlideIn>
         </View>

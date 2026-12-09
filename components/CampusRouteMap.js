@@ -1,9 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Path, Polyline, Text as MapText } from 'react-native-svg';
+import useCampusLocation from '../hooks/useCampusLocation';
 import { colors, floatingShadow, radii, sizes, spacing } from '../theme';
+import UserLocationMarker, {
+  UserLocationButton, UserLocationFeedback, userLocationMarkerRadius,
+} from './UserLocationMarker';
 import {
-  CENTERED_CAMERA, MAP_ZOOM, constrainMapCamera, createMapFrame, mapTransform, visibleLabels, zoomMapCamera,
+  CENTERED_CAMERA, MAP_ZOOM, centerMapCamera, constrainMapCamera, createMapFrame, mapTransform, visibleLabels, zoomMapCamera,
 } from './campusMapViewport';
 import { prepareGeoJsonMap } from './geoJsonMapGeometry';
 
@@ -68,6 +72,7 @@ export default function CampusRouteMap({
 }) {
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [camera, setCamera] = useState(CENTERED_CAMERA);
+  const { coordinate, message, locating, locate } = useCampusLocation();
   const gesture = useRef(null);
   const latest = useRef(null);
   const projectedRoute = useMemo(() => points.map(map.project), [points]);
@@ -91,8 +96,22 @@ export default function CampusRouteMap({
     });
   }
 
+  function centerOnLocation(location) {
+    const { frame: currentFrame, viewport: currentViewport } = latest.current;
+    if (!currentFrame.scale) return;
+    const point = map.project(location);
+    setCamera(previous => constrainMapCamera(
+      centerMapCamera(currentFrame, previous, point),
+      currentViewport,
+      {
+        width: map.contentSize.width * currentFrame.scale,
+        height: map.contentSize.height * currentFrame.scale,
+      },
+    ));
+  }
+
   useLayoutEffect(() => {
-    latest.current = { frame, updateCamera, onBackgroundPress, onInteractionChange };
+    latest.current = { frame, viewport, updateCamera, onBackgroundPress, onInteractionChange };
   });
 
   const panResponder = useMemo(() => PanResponder.create({
@@ -155,8 +174,12 @@ export default function CampusRouteMap({
     { ...toScreen(projectedRoute.at(-1)), radius: 12 },
   ] : [];
   const [first, last] = routePins;
+  const userPoint = coordinate && scale > 0 ? toScreen(map.project(coordinate)) : null;
+  const labelMarkers = userPoint
+    ? [...routePins, { ...userPoint, radius: userLocationMarkerRadius }]
+    : routePins;
   const labels = scale > 0 ? visibleLabels(
-    map.labels, toScreen, viewport, routePins, camera.zoom,
+    map.labels, toScreen, viewport, labelMarkers, camera.zoom,
     { topInset: frame.topInset, compactControls: frame.compactControls },
   ) : [];
 
@@ -220,6 +243,7 @@ export default function CampusRouteMap({
         accessibilityHint="Drag to pan, pinch or use the buttons to zoom."
         style={StyleSheet.absoluteFill}
       />
+      {userPoint && <UserLocationMarker point={userPoint} />}
       {scale > 0 && (
         <View style={[styles.controls, frame.compactControls && styles.compactControls]}>
           <MapButton label="Zoom in" disabled={camera.zoom >= MAP_ZOOM.max} onPress={() => updateCamera(MAP_ZOOM.step)}>
@@ -234,8 +258,10 @@ export default function CampusRouteMap({
               <Path d="M12 2v4m0 12v4M2 12h4m12 0h4" strokeLinecap="round" />
             </Svg>
           </MapButton>
+          <UserLocationButton locating={locating} onPress={() => locate(centerOnLocation)} />
         </View>
       )}
+      <UserLocationFeedback message={message} style={frame.compactControls && styles.compactFeedback} />
       <View pointerEvents="none" style={styles.attributionArea}>
         <Text style={styles.attribution}>{geojson.attribution} · ODbL</Text>
       </View>
@@ -254,6 +280,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   compactControls: { flexDirection: 'row' },
+  compactFeedback: { bottom: 78, right: spacing.lg },
   button: {
     width: sizes.touchTarget,
     height: sizes.touchTarget,

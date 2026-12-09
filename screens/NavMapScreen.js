@@ -190,7 +190,7 @@ export default function NavMapScreen({ route, navigation }) {
           if (!result) return;
           dismissEditing();
           navigation.navigate('ActiveNavigation', {
-            destination: destination.trim(), result,
+            destination: destination.trim(), result, travelPreference: status,
           });
         }}
       />

@@ -13,7 +13,7 @@ export function createMapFrame(map, viewport, {
   const visibleHeight = height - inset;
   const centerX = width / 2;
   const centerY = inset + visibleHeight / 2;
-  const compactControls = isRouteMap && visibleHeight < 220;
+  const compactControls = isRouteMap && visibleHeight < 240;
   if (!map) return { scale: 0, centerX, centerY, originX: centerX, originY: centerY, topInset: inset, compactControls };
 
   const routePaddingX = isRouteMap ? 36 : 18;
@@ -60,6 +60,15 @@ export function mapTransform(frame, camera) {
   return { scale, x, y, toScreen: point => ({ x: x + point.x * scale, y: y + point.y * scale }) };
 }
 
+export function centerMapCamera(frame, camera, point) {
+  const position = mapTransform(frame, camera).toScreen(point);
+  return {
+    ...camera,
+    x: camera.x + frame.centerX - position.x,
+    y: camera.y + frame.centerY - position.y,
+  };
+}
+
 export function constrainMapCamera(camera, viewport, contentSize) {
   const { zoom, x, y } = camera;
   const panLimit = (area, content) => Math.max(0, (content - area) / 2) + Math.min(area * 0.22, content * 0.3);
@@ -86,8 +95,8 @@ export function visibleLabels(labels, toScreen, viewport, markers, zoom, {
     ? { left: x - radius, top: y - radius, right: x + radius, bottom: y + radius }
     : { left: x - 15, top: y - 43, right: x + 15, bottom: y + 3 });
   if (!controlsHidden) occupied.push({
-    left: width - (compactControls ? 154 : 63),
-    top: height - (compactControls ? 77 : isHome ? 246 : 166),
+    left: width - (compactControls ? 198 : 63),
+    top: height - (compactControls ? 77 : isHome ? 280 : 210),
     right: width,
     bottom: height,
   });

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { mockBarriers } from './data/mock';
+import { CampusLocationProvider } from './hooks/useCampusLocation';
 import { ReducedMotionContext, useSystemReducedMotion } from './hooks/useReducedMotion';
 import ActiveNavigationScreen from './screens/ActiveNavigationScreen';
 import BarrierInfoScreen from './screens/BarrierInfoScreen';
@@ -58,6 +59,14 @@ const linking = {
 };
 
 export default function App() {
+  return (
+    <CampusLocationProvider bounds={campusGeoJson.bbox}>
+      <CampusApp />
+    </CampusLocationProvider>
+  );
+}
+
+function CampusApp() {
   const [preferences, setPreferences] = useState(defaultPreferences);
   const reduceMotion = useSystemReducedMotion();
 
@@ -86,7 +95,7 @@ export default function App() {
               {({ navigation }) => (
                 <HomeScreen
                   renderMap={renderCampusMap}
-                  mapFallback={renderCampusMap ? undefined : <LocalMapScreen geojson={campusGeoJson} />}
+                  mapFallback={renderCampusMap ? undefined : <LocalMapScreen geojson={campusGeoJson} isHome />}
                   barriers={mockBarriers}
                   markerSize={preferences.markerSize}
                   markerContrast={preferences.markerContrast}

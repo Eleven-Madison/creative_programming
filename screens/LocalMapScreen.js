@@ -1,8 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { G, Path } from 'react-native-svg';
-import { spacing, typography } from '../theme';
+import UserLocationMarker, { UserLocationButton, UserLocationFeedback } from '../components/UserLocationMarker';
+import useCampusLocation from '../hooks/useCampusLocation';
+import { colors, floatingShadow, radii, sizes, spacing, typography } from '../theme';
 
 const pedestrianHighways = new Set(['footway', 'pedestrian', 'path', 'steps', 'corridor']);
 const earthRadius = 6378137;
@@ -60,6 +62,11 @@ function prepareMap(features) {
 
   return {
     viewBox: `${-padding} ${-padding} ${width + 2 * padding} ${height + 2 * padding}`,
+    bounds: { x: -padding, y: -padding, width: width + 2 * padding, height: height + 2 * padding },
+    project: ([longitude, latitude]) => ({
+      x: (longitude - west) * metersPerLongitude,
+      y: (north - latitude) * metersPerLatitude,
+    }),
     plazas: toPath(layers.plazas, true),
     roads: toPath(layers.roads),
     walkways: toPath(layers.walkways),
@@ -67,18 +74,33 @@ function prepareMap(features) {
   };
 }
 
-export default function LocalMapScreen({ geojson }) {
+export default function LocalMapScreen({ geojson, isHome = false }) {
   const map = useMemo(() => prepareMap(geojson.features), [geojson]);
+  const [viewport, setViewport] = useState({ width: 0, height: 0 });
+  const { coordinate, message, locating, locate } = useCampusLocation();
+  const scale = Math.min(viewport.width / map.bounds.width, viewport.height / map.bounds.height);
+  const projectedLocation = coordinate && scale > 0 ? map.project(coordinate) : null;
+  const userPoint = projectedLocation ? {
+    x: (viewport.width - map.bounds.width * scale) / 2 + (projectedLocation.x - map.bounds.x) * scale,
+    y: (viewport.height - map.bounds.height * scale) / 2 + (projectedLocation.y - map.bounds.y) * scale,
+  } : null;
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <SafeAreaView pointerEvents="box-none" style={styles.screen}>
       <View
+        pointerEvents="box-none"
         style={styles.map}
-        accessible
-        role="img"
-        aria-label="Campus map showing roads, footpaths, and building outlines"
+        onLayout={({ nativeEvent: { layout: { width, height } } }) => {
+          setViewport(current => current.width === width && current.height === height ? current : { width, height });
+        }}
       >
-        <Svg width="100%" height="100%" viewBox={map.viewBox} preserveAspectRatio="xMidYMid meet">
+        <Svg
+          pointerEvents="none"
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel="Campus map showing roads, footpaths, and building outlines"
+          width="100%" height="100%" viewBox={map.viewBox} preserveAspectRatio="xMidYMid meet"
+        >
           <Path d={map.plazas} fill="#DCE9D9" fillRule="evenodd" stroke="#95AB95" strokeWidth={5} />
           <G fill="none" strokeLinecap="round" strokeLinejoin="round">
             <Path d={map.roads} stroke="#A2A69E" strokeWidth={23} />
@@ -87,6 +109,11 @@ export default function LocalMapScreen({ geojson }) {
           </G>
           <Path d={map.buildings} fill="#B4C3D3" fillRule="evenodd" stroke="#576E84" strokeWidth={6} />
         </Svg>
+        {userPoint && <UserLocationMarker point={userPoint} />}
+        <View style={[styles.controls, isHome && styles.homeControls]}>
+          <UserLocationButton locating={locating} onPress={() => locate()} />
+        </View>
+        <UserLocationFeedback message={message} style={isHome && styles.homeFeedback} />
       </View>
       <Text style={styles.attribution}>{geojson.attribution} · ODbL</Text>
     </SafeAreaView>
@@ -95,7 +122,17 @@ export default function LocalMapScreen({ geojson }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#F4F6F1' },
-  map: { flex: 1 },
+  map: { flex: 1, overflow: 'hidden' },
+  controls: {
+    ...floatingShadow,
+    position: 'absolute',
+    right: spacing.lg,
+    bottom: 28,
+    backgroundColor: colors.surface,
+    borderRadius: radii.control,
+  },
+  homeControls: { bottom: sizes.bottomControl + spacing.xl + spacing.md },
+  homeFeedback: { bottom: sizes.bottomControl + spacing.xl + spacing.md },
   attribution: {
     ...typography.caption,
     alignSelf: 'flex-end',

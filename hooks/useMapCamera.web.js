@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { CENTERED_CAMERA, MAP_ZOOM, clamp, constrainMapCamera, zoomMapCamera } from '../components/campusMapViewport';
+import { CENTERED_CAMERA, MAP_ZOOM, centerMapCamera, clamp, constrainMapCamera, zoomMapCamera } from '../components/campusMapViewport';
 
 const DRAG_THRESHOLD = 5;
 
@@ -71,6 +71,7 @@ export default function useMapCamera(viewport, contentSize, onBackgroundPress, f
   const zoomIn = () => zoomBy(MAP_ZOOM.step);
   const zoomOut = () => zoomBy(1 / MAP_ZOOM.step);
   const reset = () => setCamera(CENTERED_CAMERA);
+  const centerOn = (frame, point) => updateCamera(current => centerMapCamera(frame, current, point));
 
   function onPointerDown(event) {
     const active = pointers.current;
@@ -157,6 +158,7 @@ export default function useMapCamera(viewport, contentSize, onBackgroundPress, f
     zoomIn,
     zoomOut,
     reset,
+    centerOn,
     canZoomIn: camera.zoom < MAP_ZOOM.max,
     canZoomOut: camera.zoom > MAP_ZOOM.min,
     isDragging,

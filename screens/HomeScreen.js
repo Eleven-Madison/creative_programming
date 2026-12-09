@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import BarrierMarker from '../components/BarrierMarker';
 import BarrierSheet from '../components/BarrierSheet';
 import IconButton from '../components/IconButton';
+import FloatingMapToolbar from '../components/FloatingMapToolbar';
 import SearchBar from '../components/SearchBar';
 import TravelModePicker from '../components/TravelModePicker';
 import { colors, floatingShadow, sizes, spacing } from '../theme';
@@ -72,7 +73,7 @@ export default function HomeScreen({
   return (
     <View style={styles.screen}>
       {(renderMap || mapFallback) && (
-        <View pointerEvents={renderMap ? 'auto' : 'none'} style={StyleSheet.absoluteFill}>
+        <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
           {renderMap ? renderMap({
             renderMarkers,
             markerCoordinates: mapBarriers.map(({ mapCoordinate }) => mapCoordinate),
@@ -93,6 +94,7 @@ export default function HomeScreen({
           />
         </View>
         <View pointerEvents="box-none" style={styles.mapArea}>
+          <FloatingMapToolbar />
           <View
             pointerEvents="box-none"
             style={[styles.controls, styles.markerArea]}
