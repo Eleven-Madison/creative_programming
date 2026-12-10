@@ -37,7 +37,7 @@ function MapShapeLayer({ paths, ...props }) {
   );
 }
 
-function MapButton({ label, onPress, disabled = false, children }) {
+function MapButton({ label, onPress, disabled = false, size = sizes.touchTarget, children }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -47,6 +47,7 @@ function MapButton({ label, onPress, disabled = false, children }) {
       onPress={onPress}
       style={({ hovered, pressed }) => [
         styles.button,
+        { width: size, height: size },
         (hovered || pressed) && !disabled && styles.buttonActive,
         disabled && styles.buttonDisabled,
       ]}
@@ -84,6 +85,7 @@ export default function GeoJsonMap({
   const routeEnds = screenRoute.length ? [screenRoute[0], screenRoute.at(-1)] : noRoute;
   const visibleMarkers = ready ? markerCoordinates.map(position => toScreen(map.project(position))) : noMarkers;
   const userPoint = ready && coordinate ? toScreen(map.project(coordinate)) : null;
+  const controlSize = isHome ? sizes.mapControlButton : sizes.touchTarget;
   const labels = ready ? visibleLabels(
     map.labels, toScreen, viewport,
     [
@@ -91,7 +93,9 @@ export default function GeoJsonMap({
       ...routeEnds.map(point => ({ ...point, radius: 10 })),
       ...(userPoint ? [{ ...userPoint, radius: userLocationMarkerRadius }] : []),
     ],
-    camera.zoom, { isHome, controlsHidden, topInset: frame.topInset, compactControls: frame.compactControls },
+    camera.zoom, {
+      isHome, controlsHidden, topInset: frame.topInset, compactControls: frame.compactControls, controlSize,
+    },
   ) : [];
 
   useLayoutEffect(() => {
@@ -171,25 +175,27 @@ export default function GeoJsonMap({
       )}
       <UserLocationMarker point={userPoint} />
       {ready && !controlsHidden && (
-        <View style={[styles.controls, isHome && styles.homeControls, frame.compactControls && styles.compactControls]}>
-          <MapButton label="Zoom in" disabled={!canZoomIn} onPress={zoomIn}>
-            <Text style={styles.buttonText}>+</Text>
+        <View style={[styles.controls, !isHome && styles.standardControls, isHome && styles.homeControls, frame.compactControls && styles.compactControls]}>
+          <MapButton label="Zoom in" size={controlSize} disabled={!canZoomIn} onPress={zoomIn}>
+            <Text style={[styles.buttonText, isHome && styles.homeButtonText]}>+</Text>
           </MapButton>
-          <MapButton label="Zoom out" disabled={!canZoomOut} onPress={zoomOut}>
-            <Text style={styles.buttonText}>−</Text>
+          <MapButton label="Zoom out" size={controlSize} disabled={!canZoomOut} onPress={zoomOut}>
+            <Text style={[styles.buttonText, isHome && styles.homeButtonText]}>−</Text>
           </MapButton>
-          <MapButton label="Reset map view" onPress={reset}>
-            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+          <MapButton label="Reset map view" size={controlSize} onPress={reset}>
+            <svg aria-hidden="true" width={isHome ? 24 : 20} height={isHome ? 24 : 20}
+              viewBox="0 0 24 24" fill="none"
               stroke={colors.text} strokeWidth="1.5" strokeLinecap="round">
-              <circle cx="12" cy="12" r="6" />
-              <path d="M12 2v4m0 12v4M2 12h4m12 0h4" />
+              <circle cx="12" cy="12" r={isHome ? 7 : 6} />
+              <path d={isHome ? 'M12 1v4m0 14v4M1 12h4m14 0h4' : 'M12 2v4m0 12v4M2 12h4m12 0h4'} />
             </svg>
           </MapButton>
-          <UserLocationButton locating={locating} onPress={() => locate(position => latestCenter.current(position))} />
+          <UserLocationButton size={controlSize} locating={locating}
+            onPress={() => locate(position => latestCenter.current(position))} />
         </View>
       )}
       {!controlsHidden && (
-        <UserLocationFeedback message={message} style={isHome ? styles.homeControls : frame.compactControls && styles.compactFeedback} />
+        <UserLocationFeedback message={message} style={isHome ? styles.homeFeedback : frame.compactControls && styles.compactFeedback} />
       )}
       {ready && geojson.attribution && (
         <View pointerEvents="none" style={styles.attributionArea}>
@@ -205,24 +211,35 @@ const styles = StyleSheet.create({
   controls: {
     ...floatingShadow,
     position: 'absolute',
-    bottom: 28,
     right: spacing.lg,
     borderRadius: radii.control,
     backgroundColor: colors.surface,
     overflow: 'hidden',
   },
-  homeControls: { bottom: 100 },
+  standardControls: { bottom: 28 },
+  homeControls: {
+    top: '50%',
+    marginTop: -sizes.mapControlButton * 2,
+    width: sizes.mapControlButton,
+    borderRadius: radii.pill,
+    zIndex: 5,
+  },
+  homeFeedback: {
+    left: spacing.lg,
+    right: spacing.lg,
+    bottom: spacing.xl,
+    alignItems: 'center',
+  },
   compactControls: { flexDirection: 'row' },
   compactFeedback: { bottom: 78, right: spacing.lg },
   button: {
-    width: sizes.touchTarget,
-    height: sizes.touchTarget,
     justifyContent: 'center',
     alignItems: 'center',
   },
   buttonActive: { backgroundColor: colors.selected },
   buttonDisabled: { opacity: 0.35 },
   buttonText: { color: colors.text, fontSize: 24, lineHeight: 28 },
+  homeButtonText: { fontSize: 26, lineHeight: 30 },
   attributionArea: { position: 'absolute', alignSelf: 'center', bottom: spacing.xs },
   attribution: {
     backgroundColor: colors.surface,

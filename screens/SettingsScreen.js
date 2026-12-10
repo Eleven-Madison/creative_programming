@@ -55,9 +55,14 @@ export default function SettingsScreen({ preferences, onPreferenceChange, onBack
         <Text accessibilityRole="header" style={typography.title}>Settings</Text>
       </View>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.profile}>
-          <Image accessible={false} source={profileIcon} resizeMode="contain" style={styles.avatar} />
-          <Text style={typography.title}>{mockSettingsProfile.name}</Text>
+        <View style={styles.profileBlock}>
+          <View style={styles.profile}>
+            <Image accessible={false} source={profileIcon} resizeMode="contain" style={styles.avatar} />
+            <Text style={typography.title}>{mockSettingsProfile.name}</Text>
+          </View>
+          <Text style={styles.greeting}>
+            Good morning, {mockSettingsProfile.name}! Ableway is here to make your day easier.
+          </Text>
         </View>
         <SettingsCard>
           <View style={styles.voiceRow}>
@@ -161,6 +166,12 @@ const styles = StyleSheet.create({
   },
   profile: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingVertical: spacing.sm,
+  },
+  profileBlock: { gap: spacing.xs },
+  greeting: {
+    ...typography.body,
+    color: colors.placeholder,
+    marginLeft: spacing.xl,
   },
   avatar: { width: sizes.settingsAvatar, height: sizes.settingsAvatar },
   voiceRow: {

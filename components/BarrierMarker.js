@@ -2,13 +2,15 @@ import { useMemo } from 'react';
 import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, floatingShadow, radii, sizes, spacing, typography } from '../theme';
 import BarrierBadge from './BarrierBadge';
+import { barrierTypeIcons } from './travelModes';
 
 const marker = require('../assets/Barrier.png');
 const selectedMarker = require('../assets/GreenBarrier.png');
 
 export default function BarrierMarker({
-  name, position, selected, large, highContrast, anchoredToMap, markerAreaShift, onPress,
+  name, barrierType, position, selected, large, highContrast, anchoredToMap, markerAreaShift, onPress,
 }) {
+  const typeMarker = barrierTypeIcons[barrierType];
   const pinSize = large
     ? (selected ? styles.largeSelectedPin : styles.largePin)
     : (selected ? styles.selectedPin : styles.pin);
@@ -56,9 +58,14 @@ export default function BarrierMarker({
       >
         <Image
           accessible={false}
-          source={selected ? selectedMarker : marker}
+          source={typeMarker ?? (selected ? selectedMarker : marker)}
           resizeMode="contain"
-          style={[pinSize, highContrast && (selected ? styles.selectedContrastPin : styles.contrastPin)]}
+          style={[
+            typeMarker && (large ? styles.typedLargePin : styles.typedPin),
+            !typeMarker && pinSize,
+            !typeMarker && highContrast && (selected ? styles.selectedContrastPin : styles.contrastPin),
+            typeMarker && selected && styles.selectedTypePin,
+          ]}
         />
       </Pressable>
     </Animated.View>
@@ -104,6 +111,9 @@ const styles = StyleSheet.create({
   selectedPin: { width: sizes.selectedPinWidth, height: sizes.selectedPinHeight },
   largePin: { width: sizes.largeBarrierPinWidth, height: sizes.largeBarrierPinHeight },
   largeSelectedPin: { width: sizes.largeSelectedPinWidth, height: sizes.largeSelectedPinHeight },
+  typedPin: { width: sizes.barrierPinWidth + 7, height: sizes.barrierPinHeight },
+  typedLargePin: { width: sizes.largeBarrierPinWidth + 8, height: sizes.largeBarrierPinHeight + 2 },
+  selectedTypePin: { transform: [{ scale: 1.12 }] },
   contrastPin: { tintColor: colors.markerContrast },
   selectedContrastPin: { tintColor: colors.selectedMarkerContrast },
 });

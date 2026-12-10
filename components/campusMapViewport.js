@@ -88,18 +88,24 @@ function overlaps(a, b) {
 }
 
 export function visibleLabels(labels, toScreen, viewport, markers, zoom, {
-  isHome = false, controlsHidden = false, topInset = 0, compactControls = false,
+  isHome = false, controlsHidden = false, topInset = 0, compactControls = false, controlSize = 44,
 } = {}) {
   const { width, height } = viewport;
   const occupied = markers.map(({ x, y, radius }) => radius
     ? { left: x - radius, top: y - radius, right: x + radius, bottom: y + radius }
     : { left: x - 15, top: y - 43, right: x + 15, bottom: y + 3 });
-  if (!controlsHidden) occupied.push({
-    left: width - (compactControls ? 198 : 63),
-    top: height - (compactControls ? 77 : isHome ? 280 : 210),
-    right: width,
-    bottom: height,
-  });
+  if (!controlsHidden) {
+    const controlWidth = compactControls ? 198 : isHome ? controlSize : 63;
+    const controlHeight = compactControls ? 77 : isHome ? controlSize * 4 : 210;
+    const right = width - (isHome ? 16 : 0);
+    const bottom = isHome ? (height + controlHeight) / 2 : height;
+    occupied.push({
+      left: right - controlWidth,
+      top: isHome ? (height - controlHeight) / 2 : bottom - controlHeight,
+      right,
+      bottom,
+    });
+  }
   const result = [];
 
   for (const { text, shortText, kind, priority, anchors } of labels) {
