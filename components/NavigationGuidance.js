@@ -3,9 +3,10 @@ import { colors, floatingShadow, radii, sizes, spacing, typography } from '../th
 import { travelModes } from './travelModes';
 
 const whiteBicycle = require('../assets/WhiteBicycle.png');
+const turnLabels = { left: 'Turn left', right: 'Turn right', u_turn: 'Make a U-turn' };
 
 export default function NavigationGuidance({
-  destination, distanceMeters, modeLabel, travelPreference, hasLocation, locating, locationMessage,
+  destination, distanceMeters, modeLabel, travelPreference, hasLocation, locating, locationMessage, guidance,
 }) {
   const mode = travelModes.find(({ id }) => id === travelPreference) ?? travelModes[0];
   const isCycling = mode.id === 'cycling';
@@ -13,6 +14,15 @@ export default function NavigationGuidance({
   if (hasLocation) status = 'Location on · Follow the route on the map';
   else if (locating) status = 'Finding your location…';
   else if (locationMessage) status = 'Route preview · Location unavailable';
+  if (guidance?.status === 'arrived') status = 'You have arrived';
+  else if (guidance?.status === 'off_route') status = 'Off route · Return to the marked path';
+  else if (guidance?.nextTurn) {
+    const { direction, distanceMeters: untilTurn } = guidance.nextTurn;
+    status = untilTurn <= 5 ? turnLabels[direction] : `${turnLabels[direction]} in ${untilTurn} m`;
+  }
+  const routeDistance = guidance
+    ? `${guidance.remainingDistanceMeters} m remaining`
+    : `${distanceMeters} m total`;
 
   return (
     <View style={styles.panel}>
@@ -29,7 +39,7 @@ export default function NavigationGuidance({
         <Text accessibilityRole="header" style={typography.navigationInstruction}>
           {destination || 'Campus route'}
         </Text>
-        <Text style={typography.navigationNext}>{modeLabel} · {distanceMeters} m total</Text>
+        <Text style={typography.navigationNext}>{modeLabel} · {routeDistance}</Text>
         <Text style={styles.status} role="status">{status}</Text>
       </View>
     </View>
