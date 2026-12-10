@@ -1,16 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Image, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import useReducedMotion from '../hooks/useReducedMotion';
 import { colors, floatingShadow, radii, sizes, spacing } from '../theme';
 
-const collapsedIcon = require('../assets/toolsOn.png');
-const closeIcon = require('../assets/toolsOff.png');
-const markIcon = require('../assets/mark.png');
-const bookmarkIcon = require('../assets/bookmark.png');
-const watchIcon = require('../assets/watch.png');
-const watchBackground = require('../assets/watchOn.png');
+const toggleIcon = require('../assets/toolsOn.png');
+const mapTools = [
+  { icon: require('../assets/mark.png'), label: 'Mark a location' },
+  { icon: require('../assets/bookmark.png'), label: 'Saved places' },
+  {
+    icon: require('../assets/watch.png'),
+    background: require('../assets/watchOn.png'),
+    label: 'Connect wristband',
+  },
+];
 
 const dragThreshold = 5;
 const edgeInset = spacing.lg;
+const toolbarWidth = sizes.mapToolbarButton + spacing.sm * 2;
+const panelTopPadding = sizes.mapToolbarButton + spacing.sm * 2;
+const expandedHeight = panelTopPadding + (sizes.mapToolbarButton + spacing.sm) * mapTools.length;
+const expandedHeightWithBounce = expandedHeight + spacing.sm;
+const toolbarSpring = { stiffness: 280, damping: 22, mass: 1 };
 
 function clampPosition(position, bounds, toolbarSize) {
   return {
@@ -21,25 +31,65 @@ function clampPosition(position, bounds, toolbarSize) {
 
 export default function FloatingMapToolbar() {
   const [expanded, setExpanded] = useState(false);
+  const [panelVisible, setPanelVisible] = useState(false);
   const [bounds, setBounds] = useState({ width: 0, height: 0 });
-  const toolbarWidth = sizes.mapToolbarButton + spacing.sm * 2;
-  const [toolbarSize, setToolbarSize] = useState({ width: toolbarWidth, height: sizes.mapToolbarCollapsed });
+  const reduceMotion = useReducedMotion();
+  const progress = useRef(new Animated.Value(0)).current;
+  const { panelHeight, rotation } = useMemo(() => ({
+    panelHeight: progress.interpolate({
+      inputRange: [0, 1, 1.1],
+      outputRange: [0, expandedHeight, expandedHeightWithBounce],
+      extrapolate: 'clamp',
+    }),
+    rotation: progress.interpolate({
+      inputRange: [0, 1],
+      outputRange: ['0deg', '45deg'],
+    }),
+  }), [progress]);
   const [position, setPosition] = useState(null);
   const dragOrigin = useRef(null);
   const dragging = useRef(false);
   const latest = useRef(null);
 
-  const initialPosition = {
-    x: Math.min(edgeInset, Math.max(0, bounds.width - toolbarSize.width - edgeInset)),
+  // Reserve space through the closing animation so dragging cannot clip the moving panel.
+  const toolbarHeight = panelVisible
+    ? (reduceMotion ? expandedHeight : expandedHeightWithBounce)
+    : sizes.mapToolbarCollapsed;
+  const toolbarSize = { width: toolbarWidth, height: toolbarHeight };
+  const preferredPosition = position ?? {
+    x: Math.min(edgeInset, Math.max(0, bounds.width - toolbarWidth - edgeInset)),
     y: edgeInset,
   };
-  const currentPosition = position ?? initialPosition;
+  const currentPosition = bounds.width && bounds.height
+    ? clampPosition(preferredPosition, bounds, toolbarSize)
+    : preferredPosition;
+  const { x, y } = currentPosition;
 
   useEffect(() => {
-    if (!bounds.width || !bounds.height || !position) return;
-    const next = clampPosition(position, bounds, toolbarSize);
-    if (next.x !== position.x || next.y !== position.y) setPosition(next);
-  }, [bounds, toolbarSize, position]);
+    if (position && (x !== position.x || y !== position.y)) setPosition({ x, y });
+  }, [position, x, y]);
+
+  useEffect(() => {
+    if (!panelVisible) return;
+    const toValue = expanded ? 1 : 0;
+    if (reduceMotion) {
+      progress.setValue(toValue);
+      if (!expanded) setPanelVisible(false);
+      return;
+    }
+
+    const transition = Animated.spring(progress, {
+      ...toolbarSpring,
+      toValue,
+      // Height is a layout property and must run on the JS driver.
+      useNativeDriver: false,
+      isInteraction: false,
+    });
+    transition.start(({ finished }) => {
+      if (finished && !expanded) setPanelVisible(false);
+    });
+    return () => transition.stop();
+  }, [expanded, panelVisible, progress, reduceMotion]);
 
   latest.current = { bounds, toolbarSize, position: currentPosition };
 
@@ -71,40 +121,13 @@ export default function FloatingMapToolbar() {
     onPanResponderTerminationRequest: () => false,
   }), []);
 
-  function measureToolbar({ nativeEvent: { layout } }) {
-    setToolbarSize(previous => (
-      previous.width === layout.width && previous.height === layout.height
-        ? previous
-        : { width: layout.width, height: layout.height }
-    ));
-  }
-
   function toggle() {
     if (dragging.current) {
       dragging.current = false;
       return;
     }
-    setExpanded(value => !value);
-  }
-
-  function toolbarButton(source, label, size = sizes.mapToolbarIcon, overlayIcon) {
-    return (
-      <View
-        key={label}
-        accessibilityLabel={label}
-        accessible
-        style={styles.toolButton}
-      >
-        {overlayIcon ? (
-          <View style={styles.watchIcon}>
-            <Image source={source} resizeMode="contain" style={styles.watchBackground} />
-            <Image source={overlayIcon} resizeMode="contain" style={styles.watchForeground} />
-          </View>
-        ) : (
-          <Image source={source} resizeMode="contain" style={{ width: size, height: size }} />
-        )}
-      </View>
-    );
+    if (!expanded) setPanelVisible(true);
+    setExpanded(!expanded);
   }
 
   return (
@@ -121,39 +144,47 @@ export default function FloatingMapToolbar() {
     >
       <View
         {...panResponder.panHandlers}
-        onLayout={measureToolbar}
-        style={[
-          styles.positioned,
-          { left: currentPosition.x, top: currentPosition.y },
-          dragging.current && styles.dragging,
-        ]}
+        pointerEvents="box-none"
+        style={[styles.positioned, { left: x, top: y }, dragging.current && styles.dragging]}
       >
-        {expanded ? (
-          <View style={[styles.expanded, { width: toolbarWidth }]}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close map tools"
-              onPressIn={() => { dragging.current = false; }}
-              onPress={toggle}
-              style={styles.toolButton}
-            >
-              <Image source={closeIcon} resizeMode="contain" style={styles.toolIcon} />
-            </Pressable>
-            {toolbarButton(markIcon, 'Mark a location')}
-            {toolbarButton(bookmarkIcon, 'Saved places')}
-            {toolbarButton(watchBackground, 'Connect wristband', sizes.mapToolbarIcon, watchIcon)}
-          </View>
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open map tools"
-            onPressIn={() => { dragging.current = false; }}
-            onPress={toggle}
-            style={[styles.collapsed, { width: toolbarWidth }]}
+        {panelVisible && (
+          <Animated.View
+            pointerEvents={expanded ? 'auto' : 'none'}
+            accessibilityElementsHidden={!expanded}
+            importantForAccessibility={expanded ? 'auto' : 'no-hide-descendants'}
+            aria-hidden={!expanded}
+            style={[styles.panel, { height: panelHeight }]}
           >
-            <Image source={collapsedIcon} resizeMode="contain" style={styles.collapsedIcon} />
-          </Pressable>
+            <View style={styles.panelContents}>
+              {mapTools.map(({ icon, background, label }) => (
+                <View key={label} accessibilityLabel={label} accessible style={styles.toolButton}>
+                  {background && (
+                    <Image source={background} resizeMode="contain" style={styles.watchBackground} />
+                  )}
+                  <Image
+                    source={icon}
+                    resizeMode="contain"
+                    style={background ? styles.watchForeground : styles.toolIcon}
+                  />
+                </View>
+              ))}
+            </View>
+          </Animated.View>
         )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={expanded ? 'Close map tools' : 'Open map tools'}
+          accessibilityState={{ expanded }}
+          onPressIn={() => { dragging.current = false; }}
+          onPress={toggle}
+          style={styles.toggle}
+        >
+          <Animated.Image
+            source={toggleIcon}
+            resizeMode="contain"
+            style={[styles.toggleIcon, { transform: [{ rotate: rotation }] }]}
+          />
+        </Pressable>
       </View>
     </View>
   );
@@ -163,38 +194,43 @@ const styles = StyleSheet.create({
   positioned: {
     position: 'absolute',
     zIndex: 4,
-    alignItems: 'center',
-    justifyContent: 'flex-start',
+    width: toolbarWidth,
+    minHeight: sizes.mapToolbarCollapsed,
   },
   dragging: { opacity: 0.92 },
-  collapsed: {
+  toggle: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
     height: sizes.mapToolbarCollapsed,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  collapsedIcon: { width: sizes.mapToolbarCollapsed, height: sizes.mapToolbarCollapsed },
-  expanded: {
+  toggleIcon: { width: sizes.mapToolbarCollapsed, height: sizes.mapToolbarCollapsed },
+  panel: {
     ...floatingShadow,
-    alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.sm,
     backgroundColor: colors.surface,
     borderRadius: radii.pill,
+    elevation: 0,
+  },
+  panelContents: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingTop: panelTopPadding,
+    borderRadius: radii.pill,
+    overflow: 'hidden',
   },
   toolButton: {
     width: sizes.mapToolbarButton,
     height: sizes.mapToolbarButton,
+    flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radii.pill,
   },
   toolIcon: { width: sizes.mapToolbarIcon, height: sizes.mapToolbarIcon },
-  watchIcon: {
-    width: sizes.mapToolbarIcon,
-    height: sizes.mapToolbarIcon,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   watchBackground: {
     position: 'absolute',
     width: sizes.mapToolbarIcon,
