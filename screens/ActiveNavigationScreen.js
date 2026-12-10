@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import CampusRouteMap from '../components/CampusRouteMap';
@@ -8,6 +8,7 @@ import SlideIn from '../components/SlideIn';
 import useCampusLocation from '../hooks/useCampusLocation';
 import useReducedMotion from '../hooks/useReducedMotion';
 import { hasMappedLine, routeModeLabel } from '../services/campusRouteResult.mjs';
+import { createRouteNavigation } from '../services/routeNavigation.mjs';
 import { colors, motion, radii, sizes, spacing, typography } from '../theme';
 
 export default function ActiveNavigationScreen({ route, navigation }) {
@@ -18,6 +19,26 @@ export default function ActiveNavigationScreen({ route, navigation }) {
   const [ending, setEnding] = useState(false);
   const [controlsHeight, setControlsHeight] = useState(0);
   const [progress] = useState(() => new Animated.Value(reduceMotion ? 1 : 0));
+  const routeCoordinates = hasRoute ? result.geometry.coordinates : null;
+  const tracker = useMemo(() => {
+    if (!routeCoordinates) return null;
+    try {
+      return createRouteNavigation(routeCoordinates);
+    } catch (error) {
+      if (error instanceof TypeError || error instanceof RangeError) return null;
+      throw error;
+    }
+  }, [routeCoordinates]);
+  const [tracking, setTracking] = useState(null);
+
+  useEffect(() => {
+    if (!tracker || ending || !coordinate) return;
+    setTracking(previous => {
+      if (previous?.tracker === tracker && previous.coordinate === coordinate) return previous;
+      const last = previous?.tracker === tracker ? previous.guidance : null;
+      return { tracker, coordinate, guidance: tracker.update(coordinate, last) };
+    });
+  }, [coordinate, ending, tracker]);
 
   useEffect(() => {
     function finishExit() {
@@ -81,6 +102,7 @@ export default function ActiveNavigationScreen({ route, navigation }) {
               hasLocation={Boolean(coordinate)}
               locating={locating}
               locationMessage={message}
+              guidance={coordinate && tracking?.tracker === tracker ? tracking?.guidance : null}
             />
           </SlideIn>
         </View>
