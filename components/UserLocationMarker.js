@@ -19,7 +19,9 @@ export default function UserLocationMarker({ point }) {
   );
 }
 
-export function UserLocationButton({ onPress, locating }) {
+export function UserLocationButton({ onPress, locating, size = sizes.touchTarget }) {
+  const iconSize = size >= 64 ? 24 : 20;
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -27,11 +29,11 @@ export function UserLocationButton({ onPress, locating }) {
       accessibilityState={{ disabled: locating, busy: locating }}
       onPress={onPress}
       disabled={locating}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.button, { width: size, height: size }, pressed && styles.pressed]}
     >
       {locating ? <ActivityIndicator color={colors.text} /> : (
-        <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={colors.text} strokeWidth={1.6}>
-          <Circle cx={12} cy={12} r={7} />
+        <Svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke={colors.text} strokeWidth={1.6}>
+          <Circle cx={12} cy={12} r={8} />
           <Circle cx={12} cy={12} r={2.3} fill={colors.text} stroke="none" />
           <Path d="M12 2v3m0 14v3M2 12h3m14 0h3" strokeLinecap="round" />
         </Svg>

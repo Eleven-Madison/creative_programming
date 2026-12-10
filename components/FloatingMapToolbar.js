@@ -22,14 +22,15 @@ function clampPosition(position, bounds, toolbarSize) {
 export default function FloatingMapToolbar() {
   const [expanded, setExpanded] = useState(false);
   const [bounds, setBounds] = useState({ width: 0, height: 0 });
-  const [toolbarSize, setToolbarSize] = useState({ width: 76, height: 76 });
+  const toolbarWidth = sizes.mapToolbarButton + spacing.sm * 2;
+  const [toolbarSize, setToolbarSize] = useState({ width: toolbarWidth, height: sizes.mapToolbarCollapsed });
   const [position, setPosition] = useState(null);
   const dragOrigin = useRef(null);
   const dragging = useRef(false);
   const latest = useRef(null);
 
   const initialPosition = {
-    x: Math.max(edgeInset, bounds.width - toolbarSize.width - edgeInset),
+    x: Math.min(edgeInset, Math.max(0, bounds.width - toolbarSize.width - edgeInset)),
     y: edgeInset,
   };
   const currentPosition = position ?? initialPosition;
@@ -128,7 +129,7 @@ export default function FloatingMapToolbar() {
         ]}
       >
         {expanded ? (
-          <View style={styles.expanded}>
+          <View style={[styles.expanded, { width: toolbarWidth }]}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Close map tools"
@@ -148,7 +149,7 @@ export default function FloatingMapToolbar() {
             accessibilityLabel="Open map tools"
             onPressIn={() => { dragging.current = false; }}
             onPress={toggle}
-            style={styles.collapsed}
+            style={[styles.collapsed, { width: toolbarWidth }]}
           >
             <Image source={collapsedIcon} resizeMode="contain" style={styles.collapsedIcon} />
           </Pressable>
@@ -167,7 +168,6 @@ const styles = StyleSheet.create({
   },
   dragging: { opacity: 0.92 },
   collapsed: {
-    width: sizes.mapToolbarCollapsed,
     height: sizes.mapToolbarCollapsed,
     alignItems: 'center',
     justifyContent: 'center',

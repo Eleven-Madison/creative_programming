@@ -58,6 +58,7 @@ export const sizes = {
   mapToolbarCollapsed: 76,
   mapToolbarButton: 68,
   mapToolbarIcon: 60,
+  mapControlButton: 64,
   routeMapMinHeight: 230,
   routeMapHeightRatio: 0.61,
   routeCardMinHeight: 64,

@@ -7,6 +7,7 @@ import IconButton from '../components/IconButton';
 import FloatingMapToolbar from '../components/FloatingMapToolbar';
 import SearchBar from '../components/SearchBar';
 import TravelModePicker from '../components/TravelModePicker';
+import { getBarrierTypesForMode } from '../components/travelModes';
 import { colors, floatingShadow, sizes, spacing } from '../theme';
 
 const profileIcon = require('../assets/Personalise.png');
@@ -19,8 +20,10 @@ export default function HomeScreen({
   const [preview, setPreview] = useState(null);
   const [markerAreaHeight, setMarkerAreaHeight] = useState(0);
   const sheet = useRef(null);
-  const mapBarriers = renderMap ? barriers.filter(({ mapCoordinate }) => mapCoordinate) : [];
-  const fallbackBarriers = renderMap ? barriers.filter(({ mapCoordinate }) => !mapCoordinate) : barriers;
+  const visibleBarrierTypes = getBarrierTypesForMode(travelMode);
+  const modeBarriers = barriers.filter(({ barrierType }) => visibleBarrierTypes.includes(barrierType));
+  const mapBarriers = renderMap ? modeBarriers.filter(({ mapCoordinate }) => mapCoordinate) : [];
+  const fallbackBarriers = renderMap ? modeBarriers.filter(({ mapCoordinate }) => !mapCoordinate) : modeBarriers;
   const selectedBarrier = barriers.find(({ id }) => id === preview?.id);
   const sheetLift = selectedBarrier ? preview.lift : null;
   const sheetHeight = selectedBarrier ? preview.height : 0;
@@ -44,11 +47,12 @@ export default function HomeScreen({
     }
   }
 
-  function renderBarrierMarker({ id, name }, position, anchoredToMap = false) {
+  function renderBarrierMarker({ id, name, barrierType }, position, anchoredToMap = false) {
     return (
       <BarrierMarker
         key={id}
         name={name}
+        barrierType={barrierType}
         position={position}
         anchoredToMap={anchoredToMap}
         large={markerSize === 'large'}
