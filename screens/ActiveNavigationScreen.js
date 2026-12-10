@@ -6,12 +6,13 @@ import NavigationGuidance from '../components/NavigationGuidance';
 import RouteActionBar from '../components/RouteActionBar';
 import SlideIn from '../components/SlideIn';
 import useCampusLocation from '../hooks/useCampusLocation';
+import useRouteSpeech from '../hooks/useRouteSpeech';
 import useReducedMotion from '../hooks/useReducedMotion';
 import { hasMappedLine, routeModeLabel } from '../services/campusRouteResult.mjs';
 import { createRouteNavigation } from '../services/routeNavigation.mjs';
 import { colors, motion, radii, sizes, spacing, typography } from '../theme';
 
-export default function ActiveNavigationScreen({ route, navigation }) {
+export default function ActiveNavigationScreen({ route, navigation, preferences }) {
   const { destination, result, travelPreference } = route.params ?? {};
   const hasRoute = hasMappedLine(result) && result.distanceMeters > 0;
   const { coordinate, locating, message } = useCampusLocation();
@@ -30,6 +31,9 @@ export default function ActiveNavigationScreen({ route, navigation }) {
     }
   }, [routeCoordinates, result]);
   const [tracking, setTracking] = useState(null);
+
+  const guidance = coordinate && tracking?.tracker === tracker ? tracking?.guidance : null;
+  useRouteSpeech(tracker, guidance, preferences, ending);
 
   useEffect(() => {
     if (!tracker || ending || !coordinate) return;
@@ -102,7 +106,7 @@ export default function ActiveNavigationScreen({ route, navigation }) {
               hasLocation={Boolean(coordinate)}
               locating={locating}
               locationMessage={message}
-              guidance={coordinate && tracking?.tracker === tracker ? tracking?.guidance : null}
+              guidance={guidance}
             />
           </SlideIn>
         </View>

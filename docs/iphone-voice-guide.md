@@ -11,7 +11,7 @@ git branch --show-current
 
 测试分支名是 `Edith-612/week-11-voice`。如果另一台电脑还没有这个分支，在已克隆的项目目录运行 `git fetch origin`，然后运行 `git switch Edith-612/week-11-voice`。若提示本地改动冲突，请保留改动，先联系组员。
 
-完整接入语音依赖后，在项目目录执行：
+这台电脑已经安装好依赖，可以直接执行下面第二行。首次在另一台电脑测试时，两行都要执行。
 
 ```powershell
 npm ci

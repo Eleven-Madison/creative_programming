@@ -113,9 +113,10 @@ function CampusApp() {
             />
             <Stack.Screen
               name="ActiveNavigation"
-              component={ActiveNavigationScreen}
               options={{ title: 'Active Navigation', headerShown: false }}
-            />
+            >
+              {props => <ActiveNavigationScreen {...props} preferences={preferences} />}
+            </Stack.Screen>
             <Stack.Screen
               name="BarrierInfo"
               component={BarrierInfoScreen}
