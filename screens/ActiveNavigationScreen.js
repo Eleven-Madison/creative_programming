@@ -7,6 +7,7 @@ import RouteActionBar from '../components/RouteActionBar';
 import SlideIn from '../components/SlideIn';
 import useCampusLocation from '../hooks/useCampusLocation';
 import useReducedMotion from '../hooks/useReducedMotion';
+import useWatchNavigation from '../hooks/useWatchNavigation';
 import { hasMappedLine, routeModeLabel } from '../services/campusRouteResult.mjs';
 import { createRouteNavigation } from '../services/routeNavigation.mjs';
 import { colors, motion, radii, sizes, spacing, typography } from '../theme';
@@ -30,6 +31,8 @@ export default function ActiveNavigationScreen({ route, navigation }) {
     }
   }, [routeCoordinates]);
   const [tracking, setTracking] = useState(null);
+  const guidance = coordinate && tracking?.tracker === tracker ? tracking.guidance : null;
+  useWatchNavigation(tracker, routeCoordinates, guidance, ending);
 
   useEffect(() => {
     if (!tracker || ending || !coordinate) return;
@@ -102,7 +105,7 @@ export default function ActiveNavigationScreen({ route, navigation }) {
               hasLocation={Boolean(coordinate)}
               locating={locating}
               locationMessage={message}
-              guidance={coordinate && tracking?.tracker === tracker ? tracking?.guidance : null}
+              guidance={guidance}
             />
           </SlideIn>
         </View>

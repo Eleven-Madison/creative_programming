@@ -25,8 +25,13 @@
 
 注意上述特征用于近距离原型调试，目前没有加配对鉴权。现场演示一台手表一次连接一部手机。
 
-## 接入 App
+## 在 iPhone 上联调
 
-watchNavigation.mjs 负责把现有导航进度变成手表指令。watchConnection.mjs 提供扫描、连接、写入和试振的独立接口。手机端需要将现有手表入口接到 connect 和 test，并在导航页启动 startRoute，在定位更新时发送 guidance。前台每约 2 秒用同一最新状态调用 update，以免手表在正常直行中进入超时。导航结束或离开导航页时调用 stop。
+1. 切到项目分支 `Edith-612/week-12-watch` 后在项目根目录运行 `npm ci`。蓝牙需要 iOS 开发版。用 Windows 可按 [Expo 的 EAS 真机开发版教程](https://docs.expo.dev/tutorial/eas/ios-development-build-for-devices/) 在云端构建，需有 Expo 登录和能签名的 Apple 开发者团队，并在构建前注册这部 iPhone。已有 Mac 和 Xcode 的同学也可以走 [Expo 本地开发版流程](https://docs.expo.dev/develop/development-builds/introduction/)。
+2. iPhone 安装开发版后，电脑与手机连同一网络。在项目目录运行 `npx expo start --dev-client --lan`，用 iPhone 相机扫二维码打开开发版。打开 iPhone 蓝牙并允许 App 使用蓝牙。
+3. 手表开机显示 READY。App 首页展开地图工具栏，点击手表图标。出现 CampusWatch connected 后点击 Test vibration。手腕应先感到一长振，稍停后再感到两短振。返回首页再点手表图标也能重新试振。
+4. 选一条含转弯的校园路线，点 Start navigation。点地图定位按钮并允许精确定位。保持 iPhone 亮屏及 App 在前台。箭头可以先显示，走进转弯点约 5 米内才应该振动。定位采样可能跨过这一范围，请实地记录提示出现的位置。
+5. 点 End navigation，检查手表是否回到 READY。第二趟导航先关闭手机蓝牙，验证手表清除箭头并发出两长振。重新打开蓝牙后，返回首页再次点手表图标连接。
+6. 已核实的路况只有在其关联路段出现在当前路线时才会发给手表。手表显示通用路况提示。本分支从当前主分支开发，现有独立的语音 PR 合入后，手机语音和手表可同时提示。
 
-iPhone 端需要包含蓝牙模块的 Expo 开发版，参考 https://expo.dev/blog/how-to-build-a-bluetooth-low-energy-powered-expo-app 。本轮约定为手机亮屏、App 在前台。首次实走建议在校园安全路段，由另一位同学观察路线和记录振动是否及时。
+如果显示 Open the iPhone development build with Bluetooth support，请确认打开的是安装好的开发版。如果扫描不到，先退出其他蓝牙调试工具，确认手表仍在运行，再从首页重试。Arduino 端能单独走通第一个表格，便能把固件问题和手机端问题分别定位。

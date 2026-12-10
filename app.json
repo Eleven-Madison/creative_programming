@@ -8,6 +8,12 @@
     "userInterfaceStyle": "light",
     "plugins": [
       [
+        "react-native-ble-plx",
+        {
+          "bluetoothAlwaysPermission": "Allow $(PRODUCT_NAME) to send campus navigation to your wristband."
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Allow $(PRODUCT_NAME) to show your location on the campus map.",

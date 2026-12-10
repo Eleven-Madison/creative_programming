@@ -33,7 +33,7 @@ function clampPosition(position, bounds, toolbarSize) {
 }
 
 export default function FloatingMapToolbar({
-  onCollectionPress, onMarkPress, marking, onCloseMarking, wristbandConnected = false,
+  onCollectionPress, onMarkPress, onWristbandPress, marking, onCloseMarking, wristbandConnected = false,
 }) {
   const [expanded, setExpanded] = useState(false);
   const [panelVisible, setPanelVisible] = useState(false);
@@ -171,13 +171,13 @@ export default function FloatingMapToolbar({
           >
             <View style={styles.panelContents}>
               {mapTools.map(({ icon, background, label, action }) => {
-                const onPress = action === 'collection' ? onCollectionPress : action === 'mark' ? onMarkPress : undefined;
+                const onPress = { collection: onCollectionPress, mark: onMarkPress, wristband: onWristbandPress }[action];
                 const Tool = onPress ? Pressable : View;
                 const isWristband = action === 'wristband';
                 return (
                   <Tool
                     key={label}
-                    accessibilityLabel={isWristband ? (wristbandConnected ? 'Wristband connected' : 'Wristband disconnected') : label}
+                    accessibilityLabel={isWristband ? (wristbandConnected ? 'Wristband connected, test vibration' : 'Connect wristband') : label}
                     accessible
                     accessibilityRole={onPress ? 'button' : isWristband ? 'image' : undefined}
                     accessibilityState={action === 'mark' ? { selected: Boolean(marking) } : undefined}

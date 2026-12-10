@@ -1,5 +1,5 @@
-import { useCallback, useRef, useState } from 'react';
-import { Animated, Keyboard, StyleSheet, View } from 'react-native';
+import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
+import { Alert, Animated, Keyboard, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BarrierMarker from '../components/BarrierMarker';
 import BarrierSheet from '../components/BarrierSheet';
@@ -10,14 +10,34 @@ import MarkLocationOverlay, { MarkLocationPin } from '../components/MarkLocation
 import TravelModePicker from '../components/TravelModePicker';
 import { getBarrierTypesForMode } from '../components/travelModes';
 import { getCampusPointMarker } from '../data/campus-points';
+import { connectWatch, subscribeToWatch, testWatch, watchStatus } from '../services/campusWatch';
 import { colors, floatingShadow, sizes, spacing } from '../theme';
 
 const profileIcon = require('../assets/Personalise.png');
 
 export default function HomeScreen({
   renderMap, barriers = [], onBarrierDetails, onVoicePress, onProfilePress, onRouteRequest,
-  markerSize, markerContrast, wristbandConnected = false, onCollectionPress, collection, localMarkers = [], onSaveMarker,
+  markerSize, markerContrast, onCollectionPress, collection, localMarkers = [], onSaveMarker,
 }) {
+  const wristbandStatus = useSyncExternalStore(subscribeToWatch, watchStatus);
+
+  async function onWristbandPress() {
+    try {
+      if (wristbandStatus === 'connecting') return;
+      if (wristbandStatus === 'connected') {
+        await testWatch();
+        return;
+      }
+      await connectWatch();
+      Alert.alert('CampusWatch connected', 'Try the left and right vibration patterns before navigating.', [
+        { text: 'Done' },
+        { text: 'Test vibration', onPress: () => testWatch()?.catch(error => Alert.alert('Wristband', error.message)) },
+      ]);
+    } catch (error) {
+      Alert.alert('Wristband', error.message);
+    }
+  }
+
   const [travelMode, setTravelMode] = useState('cycling');
   const [preview, setPreview] = useState(null);
   const sheet = useRef(null);
@@ -105,7 +125,8 @@ export default function HomeScreen({
         )}
         <View pointerEvents="box-none" style={styles.mapArea}>
           <FloatingMapToolbar
-            wristbandConnected={wristbandConnected}
+            wristbandConnected={wristbandStatus === 'connected'}
+            onWristbandPress={onWristbandPress}
             onCollectionPress={marking ? undefined : onCollectionPress}
             onMarkPress={onSaveMarker && !marking ? startMarking : undefined}
             marking={marking}

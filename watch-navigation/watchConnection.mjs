@@ -1,7 +1,7 @@
 import { WATCH_SERVICE, WATCH_COMMAND, WATCH_TEST, createWatchNavigation } from './watchNavigation.mjs';
 
 // Supply a BleManager from react-native-ble-plx in the app's native build.
-export function createWatchConnection(manager) {
+export function createWatchConnection(manager, onDisconnect = () => {}) {
   let watch;
   let attempt;
   let timer;
@@ -51,6 +51,7 @@ export function createWatchConnection(manager) {
               if (watch?.id === watchId) {
                 watch = null;
                 pending.length = 0;
+                onDisconnect();
               }
               subscription.remove();
             });
