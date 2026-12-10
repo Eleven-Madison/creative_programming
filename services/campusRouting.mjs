@@ -145,8 +145,15 @@ export function createCampusRouter(map, campusMapLabels, records = []) {
     }
     function endpointOptions(value) {
       const matches = searchIndex.get(normalize(value)) ?? [];
-      const gate = matches.length === 1 && gates.get(matches[0].id);
-      if (gate) return [{ node: nodes.get(key(gate.coordinate)), distance: 0, entrance: gate.id, status: 'passable' }];
+      const entrancesForBuilding = matches.length === 1 && gates.get(matches[0].id);
+      if (entrancesForBuilding) {
+        return entrancesForBuilding.map(gate => ({
+          node: nodes.get(key(gate.coordinate)),
+          distance: 0,
+          entrance: gate.id,
+          status: gate.access?.[mode] ?? 'passable',
+        })).filter(option => option.status !== 'blocked');
+      }
       const resolved = resolve(value).match;
       const profile = campusTravelProfiles[mode];
       if (!profile) return resolved ? [resolved] : [];
