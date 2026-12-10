@@ -7,6 +7,18 @@ export const buildingEntrances = [{
   road: 'way/792592497',
   roadSegment: [[108.6504691, 34.2551625], [108.6493271, 34.2545946]],
   join: [108.64946222, 34.25466179],
+}, {
+  id: 'museum-level-door',
+  building: 'way/1017709116',
+  // Midpoint of the recessed wall marked in the screenshot.
+  coordinate: [108.65101785, 34.2561855],
+  road: 'way/1017723389',
+  roadSegment: [[108.6517896, 34.2558267], [108.6511712, 34.2566561]],
+  // Estimated approach out of the recess toward the eastern mapped footway.
+  join: [108.65138273, 34.25637239],
+  tactilePaving: false,
+  steps: false,
+  description: 'Gentle approach without steps or tactile paving.',
 }];
 
 export function entranceGraph(map) {
