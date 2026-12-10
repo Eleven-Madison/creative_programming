@@ -84,6 +84,7 @@ export const sizes = {
   sheetDismissDistance: 72,
   sheetFlickDistance: 24,
   photoAspectRatio: 4 / 3,
+  photoGalleryWidth: 208,
 };
 
 export const floatingShadow = {

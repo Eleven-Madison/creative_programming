@@ -25,6 +25,7 @@ export const barrierTypeIcons = {
   steps: require('../assets/Steps.png'),
   'tactile-paving': require('../assets/TactilePaving.png'),
   'uneven-road': require('../assets/UnevenRoad.png'),
+  warning: require('../assets/others.png'),
 };
 
 export function getBarrierTypesForMode(modeId) {

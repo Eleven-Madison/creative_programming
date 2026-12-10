@@ -52,7 +52,7 @@ function ShapeLayer({ paths, ...props }) {
   );
 }
 
-function MapButton({ label, disabled = false, onPress, children }) {
+function MapButton({ label, disabled = false, onPress, size = sizes.touchTarget, children }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -60,7 +60,7 @@ function MapButton({ label, disabled = false, onPress, children }) {
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed, disabled && styles.disabled]}
+      style={({ pressed }) => [styles.button, { width: size, height: size }, pressed && styles.pressed, disabled && styles.disabled]}
     >
       {children}
     </Pressable>
@@ -69,6 +69,7 @@ function MapButton({ label, disabled = false, onPress, children }) {
 
 export default function CampusRouteMap({
   points = noRoute, controlsHeight = 0, onBackgroundPress, onInteractionChange,
+  isHome = false, renderMarkers, markerCoordinates = noRoute, controlsHidden = false,
 }) {
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [camera, setCamera] = useState(CENTERED_CAMERA);
@@ -77,7 +78,8 @@ export default function CampusRouteMap({
   const latest = useRef(null);
   const projectedRoute = useMemo(() => points.map(map.project), [points]);
   const frame = createMapFrame(map, viewport, {
-    isRouteMap: true,
+    isHome,
+    isRouteMap: !isHome,
     topInset: controlsHeight,
     projectedRoute,
   });
@@ -175,12 +177,15 @@ export default function CampusRouteMap({
   ] : [];
   const [first, last] = routePins;
   const userPoint = coordinate && scale > 0 ? toScreen(map.project(coordinate)) : null;
-  const labelMarkers = userPoint
-    ? [...routePins, { ...userPoint, radius: userLocationMarkerRadius }]
-    : routePins;
+  const pointMarkers = markerCoordinates.map(point => ({ ...toScreen(map.project(point)), radius: sizes.barrierPinHeight / 2 }));
+  const labelMarkers = [
+    ...routePins,
+    ...pointMarkers,
+    ...(userPoint ? [{ ...userPoint, radius: userLocationMarkerRadius }] : []),
+  ];
   const labels = scale > 0 ? visibleLabels(
     map.labels, toScreen, viewport, labelMarkers, camera.zoom,
-    { topInset: frame.topInset, compactControls: frame.compactControls },
+    { isHome, topInset: frame.topInset, compactControls: frame.compactControls, controlSize: isHome ? sizes.mapControlButton : sizes.touchTarget, controlsHidden },
   ) : [];
 
   return (
@@ -239,29 +244,38 @@ export default function CampusRouteMap({
         {...panResponder.panHandlers}
         accessible
         accessibilityRole="image"
-        accessibilityLabel={labels.length ? `Campus route map. ${labels.map(({ name }) => name).join(', ')}` : 'Campus route map'}
+        accessibilityLabel={labels.length ? `Campus map. ${labels.map(({ name }) => name).join(', ')}` : 'Campus map'}
         accessibilityHint="Drag to pan, pinch or use the buttons to zoom."
         style={StyleSheet.absoluteFill}
       />
-      {userPoint && <UserLocationMarker point={userPoint} />}
-      {scale > 0 && (
-        <View style={[styles.controls, frame.compactControls && styles.compactControls]}>
-          <MapButton label="Zoom in" disabled={camera.zoom >= MAP_ZOOM.max} onPress={() => updateCamera(MAP_ZOOM.step)}>
-            <Text style={styles.buttonText}>+</Text>
-          </MapButton>
-          <MapButton label="Zoom out" disabled={camera.zoom <= MAP_ZOOM.min} onPress={() => updateCamera(1 / MAP_ZOOM.step)}>
-            <Text style={styles.buttonText}>−</Text>
-          </MapButton>
-          <MapButton label={points.length ? 'Fit route' : 'Reset map view'} onPress={() => setCamera(CENTERED_CAMERA)}>
-            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={colors.text} strokeWidth={1.5}>
-              <Circle cx={12} cy={12} r={6} />
-              <Path d="M12 2v4m0 12v4M2 12h4m12 0h4" strokeLinecap="round" />
-            </Svg>
-          </MapButton>
-          <UserLocationButton locating={locating} onPress={() => locate(centerOnLocation)} />
+      {renderMarkers && scale > 0 && viewport.width > 0 && viewport.height > 0 && (
+        <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+          {renderMarkers(position => {
+            const point = toScreen(map.project(position));
+            return { x: point.x * 100 / viewport.width, y: point.y * 100 / viewport.height };
+          })}
         </View>
       )}
-      <UserLocationFeedback message={message} style={frame.compactControls && styles.compactFeedback} />
+      {userPoint && <UserLocationMarker point={userPoint} />}
+      {scale > 0 && !controlsHidden && (
+        <View style={[styles.controls, isHome ? styles.homeControls : styles.standardControls, frame.compactControls && styles.compactControls]}>
+          <MapButton size={isHome ? sizes.mapControlButton : sizes.touchTarget} label="Zoom in" disabled={camera.zoom >= MAP_ZOOM.max} onPress={() => updateCamera(MAP_ZOOM.step)}>
+            <Text style={[styles.buttonText, isHome && styles.homeButtonText]}>+</Text>
+          </MapButton>
+          <MapButton size={isHome ? sizes.mapControlButton : sizes.touchTarget} label="Zoom out" disabled={camera.zoom <= MAP_ZOOM.min} onPress={() => updateCamera(1 / MAP_ZOOM.step)}>
+            <Text style={[styles.buttonText, isHome && styles.homeButtonText]}>−</Text>
+          </MapButton>
+          <MapButton size={isHome ? sizes.mapControlButton : sizes.touchTarget} label={points.length ? 'Fit route' : 'Reset map view'} onPress={() => setCamera(CENTERED_CAMERA)}>
+            <Svg width={isHome ? 24 : 20} height={isHome ? 24 : 20} viewBox="0 0 24 24" fill="none" stroke={colors.text} strokeWidth={1.5}>
+              <Circle cx={12} cy={12} r={isHome ? 7 : 6} />
+              <Path d={isHome ? 'M12 1v4m0 14v4M1 12h4m14 0h4' : 'M12 2v4m0 12v4M2 12h4m12 0h4'} strokeLinecap="round" />
+            </Svg>
+          </MapButton>
+          <UserLocationButton size={isHome ? sizes.mapControlButton : sizes.touchTarget}
+            locating={locating} onPress={() => locate(centerOnLocation)} />
+        </View>
+      )}
+      {!controlsHidden && <UserLocationFeedback message={message} style={isHome ? styles.homeFeedback : frame.compactControls && styles.compactFeedback} />}
       <View pointerEvents="none" style={styles.attributionArea}>
         <Text style={styles.attribution}>{geojson.attribution} · ODbL</Text>
       </View>
@@ -274,20 +288,28 @@ const styles = StyleSheet.create({
   controls: {
     ...floatingShadow,
     position: 'absolute',
-    bottom: 28,
     right: spacing.lg,
     borderRadius: radii.control,
     backgroundColor: colors.surface,
   },
+  standardControls: { bottom: 28 },
+  homeControls: {
+    top: '50%',
+    marginTop: -sizes.mapControlButton * 2,
+    width: sizes.mapControlButton,
+    borderRadius: radii.pill,
+    overflow: 'hidden',
+    zIndex: 5,
+  },
+  homeFeedback: { left: spacing.lg, right: spacing.lg, bottom: spacing.xl, alignItems: 'center' },
   compactControls: { flexDirection: 'row' },
   compactFeedback: { bottom: 78, right: spacing.lg },
   button: {
-    width: sizes.touchTarget,
-    height: sizes.touchTarget,
     alignItems: 'center',
     justifyContent: 'center',
   },
   buttonText: { color: colors.text, fontSize: 24, lineHeight: 28 },
+  homeButtonText: { fontSize: 26, lineHeight: 30 },
   pressed: { backgroundColor: colors.selected },
   disabled: { opacity: 0.35 },
   attributionArea: { position: 'absolute', alignSelf: 'center', bottom: spacing.xs },

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BarrierMarker from '../components/BarrierMarker';
@@ -8,36 +8,26 @@ import FloatingMapToolbar from '../components/FloatingMapToolbar';
 import SearchBar from '../components/SearchBar';
 import TravelModePicker from '../components/TravelModePicker';
 import { getBarrierTypesForMode } from '../components/travelModes';
+import { getCampusPointMarker } from '../data/campus-points';
 import { colors, floatingShadow, sizes, spacing } from '../theme';
 
 const profileIcon = require('../assets/Personalise.png');
 
 export default function HomeScreen({
-  renderMap, mapFallback, barriers = [], onBarrierDetails, onVoicePress, onProfilePress, onRouteRequest,
+  renderMap, barriers = [], onBarrierDetails, onVoicePress, onProfilePress, onRouteRequest,
   markerSize, markerContrast,
 }) {
   const [travelMode, setTravelMode] = useState('cycling');
   const [preview, setPreview] = useState(null);
-  const [markerAreaHeight, setMarkerAreaHeight] = useState(0);
   const sheet = useRef(null);
   const visibleBarrierTypes = getBarrierTypesForMode(travelMode);
-  const modeBarriers = barriers.filter(({ barrierType }) => visibleBarrierTypes.includes(barrierType));
-  const mapBarriers = renderMap ? modeBarriers.filter(({ mapCoordinate }) => mapCoordinate) : [];
-  const fallbackBarriers = renderMap ? modeBarriers.filter(({ mapCoordinate }) => !mapCoordinate) : modeBarriers;
+  const mapBarriers = barriers.filter(point => point.mapStatus === 'ready').flatMap(point => {
+    const barrierType = getCampusPointMarker(point, travelMode, visibleBarrierTypes);
+    return barrierType ? [{ ...point, barrierType }] : [];
+  });
   const selectedBarrier = barriers.find(({ id }) => id === preview?.id);
   const sheetLift = selectedBarrier ? preview.lift : null;
   const sheetHeight = selectedBarrier ? preview.height : 0;
-  const markerAreaShift = useMemo(() => {
-    const toolbarHeight = sizes.bottomControl + spacing.xl;
-    const maxShift = Math.min(sheetHeight - toolbarHeight, markerAreaHeight - sizes.markerAreaMinHeight);
-    if (!sheetLift || maxShift <= 0) return null;
-
-    return sheetLift.interpolate({
-      inputRange: [0, sheetHeight],
-      outputRange: [0, -maxShift],
-      extrapolate: 'clamp',
-    });
-  }, [markerAreaHeight, sheetHeight, sheetLift]);
 
   function selectBarrier(id) {
     if (preview?.id === id) {
@@ -47,45 +37,39 @@ export default function HomeScreen({
     }
   }
 
-  function renderBarrierMarker({ id, name, barrierType }, position, anchoredToMap = false) {
-    return (
-      <BarrierMarker
-        key={id}
-        name={name}
-        barrierType={barrierType}
-        position={position}
-        anchoredToMap={anchoredToMap}
-        large={markerSize === 'large'}
-        highContrast={markerContrast === 'high'}
-        selected={id === selectedBarrier?.id}
-        markerAreaShift={anchoredToMap ? null : markerAreaShift}
-        onPress={() => selectBarrier(id)}
-      />
-    );
-  }
-
   function renderMarkers(projectCoordinate) {
-    return mapBarriers.map((barrier) => {
-      const position = projectCoordinate(barrier.mapCoordinate);
+    return mapBarriers.map(({ id, name, condition, barrierType, mapCoordinate }) => {
+      const position = projectCoordinate(mapCoordinate);
       if (!position || position.x < 0 || position.x > 100 || position.y < 0 || position.y > 100) {
         return null;
       }
-      return renderBarrierMarker(barrier, position, true);
+      return (
+        <BarrierMarker
+          key={id}
+          name={name}
+          condition={condition}
+          barrierType={barrierType}
+          position={position}
+          anchoredToMap
+          large={markerSize === 'large'}
+          highContrast={markerContrast === 'high'}
+          selected={id === selectedBarrier?.id}
+          onPress={() => selectBarrier(id)}
+        />
+      );
     });
   }
 
   return (
     <View style={styles.screen}>
-      {(renderMap || mapFallback) && (
-        <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-          {renderMap ? renderMap({
-            renderMarkers,
-            markerCoordinates: mapBarriers.map(({ mapCoordinate }) => mapCoordinate),
-            onBackgroundPress: () => sheet.current?.close(),
-            controlsHidden: Boolean(selectedBarrier),
-          }) : mapFallback}
-        </View>
-      )}
+      <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+        {renderMap({
+          renderMarkers,
+          markerCoordinates: mapBarriers.map(({ mapCoordinate }) => mapCoordinate),
+          onBackgroundPress: () => sheet.current?.close(),
+          controlsHidden: Boolean(selectedBarrier),
+        })}
+      </View>
       <SafeAreaView pointerEvents="box-none" style={styles.overlay}>
         <View pointerEvents="box-none" style={[styles.controls, styles.inset]}>
           <SearchBar
@@ -99,13 +83,6 @@ export default function HomeScreen({
         </View>
         <View pointerEvents="box-none" style={styles.mapArea}>
           <FloatingMapToolbar />
-          <View
-            pointerEvents="box-none"
-            style={[styles.controls, styles.markerArea]}
-            onLayout={({ nativeEvent }) => setMarkerAreaHeight(nativeEvent.layout.height)}
-          >
-            {fallbackBarriers.map((barrier) => renderBarrierMarker(barrier, barrier.previewPosition))}
-          </View>
           <View
             pointerEvents={selectedBarrier ? 'none' : 'box-none'}
             aria-hidden={Boolean(selectedBarrier)}
@@ -159,8 +136,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   inset: { paddingHorizontal: spacing.lg },
-  markerArea: { flex: 1 },
-  toolbarArea: { marginBottom: spacing.xl },
+  toolbarArea: { marginTop: 'auto', marginBottom: spacing.xl },
   sheetLayer: {
     ...StyleSheet.absoluteFillObject,
     justifyContent: 'flex-end',
