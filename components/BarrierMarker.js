@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { colors, floatingShadow, radii, sizes, spacing, typography } from '../theme';
 import BarrierBadge from './BarrierBadge';
 import { barrierTypeIcons } from './travelModes';
@@ -8,9 +9,10 @@ const marker = require('../assets/Barrier.png');
 const selectedMarker = require('../assets/GreenBarrier.png');
 
 export default function BarrierMarker({
-  name, barrierType, position, selected, large, highContrast, anchoredToMap, markerAreaShift, onPress,
+  name, condition, barrierType, position, selected, large, highContrast, anchoredToMap, markerAreaShift, onPress,
 }) {
-  const typeMarker = barrierTypeIcons[barrierType];
+  const contrastWarning = highContrast && barrierType === 'warning';
+  const typeMarker = contrastWarning ? null : barrierTypeIcons[barrierType];
   const pinSize = large
     ? (selected ? styles.largeSelectedPin : styles.largePin)
     : (selected ? styles.selectedPin : styles.pin);
@@ -19,6 +21,10 @@ export default function BarrierMarker({
     [markerAreaShift, position.y],
   );
   const anchorHeight = large ? sizes.largeSelectedPinHeight : sizes.selectedPinHeight;
+  const typedSize = large ? styles.typedLargePin : styles.typedPin;
+  const tipOffset = typeMarker
+    ? typedSize.height * 48 / 180 * (selected ? 1.12 : 1)
+    : contrastWarning ? pinSize.height * 0.45 : pinSize.height / 2;
 
   return (
     <Animated.View
@@ -27,7 +33,7 @@ export default function BarrierMarker({
         styles.anchor,
         large && styles.largeAnchor,
         { left: `${position.x}%`, top: `${position.y}%` },
-        anchoredToMap && { marginTop: -(anchorHeight + pinSize.height) / 2 },
+        anchoredToMap && { marginTop: -anchorHeight / 2 - tipOffset },
         translateY && { transform: [{ translateY }] },
         selected && styles.selected,
       ]}
@@ -46,27 +52,37 @@ export default function BarrierMarker({
           ]}
         >
           <BarrierBadge />
-          <Text numberOfLines={2} style={[typography.caption, styles.calloutText]}>{name}</Text>
+          <View style={styles.calloutCopy}>
+            <Text numberOfLines={1} style={[typography.caption, styles.calloutText]}>{name}</Text>
+            {condition && <Text numberOfLines={2} style={[typography.caption, styles.calloutCondition]}>{condition}</Text>}
+          </View>
         </View>
       )}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={name}
+        accessibilityLabel={condition ? `${name}. ${condition}` : name}
         aria-expanded={selected}
         onPress={onPress}
         style={styles.marker}
       >
-        <Image
-          accessible={false}
-          source={typeMarker ?? (selected ? selectedMarker : marker)}
-          resizeMode="contain"
-          style={[
-            typeMarker && (large ? styles.typedLargePin : styles.typedPin),
-            !typeMarker && pinSize,
-            !typeMarker && highContrast && (selected ? styles.selectedContrastPin : styles.contrastPin),
-            typeMarker && selected && styles.selectedTypePin,
-          ]}
-        />
+        {contrastWarning ? (
+          <Svg pointerEvents="none" width={pinSize.width} height={pinSize.height} viewBox="0 0 32 40">
+            <Path d="M16 39C10 32 1 24 1 16a15 15 0 0 1 30 0c0 8-9 16-15 23Z" fill={colors.markerContrast} />
+            <Path d="M16 8v11" stroke="#FFF" strokeWidth={3} strokeLinecap="round" />
+            <Circle cx={16} cy={24} r={1.7} fill="#FFF" />
+          </Svg>
+        ) : (
+          <Image
+            accessible={false}
+            source={typeMarker ?? (selected ? selectedMarker : marker)}
+            resizeMode="contain"
+            style={[
+              typeMarker ? typedSize : pinSize,
+              !typeMarker && highContrast && (selected ? styles.selectedContrastPin : styles.contrastPin),
+              typeMarker && selected && styles.selectedTypePin,
+            ]}
+          />
+        )}
       </Pressable>
     </Animated.View>
   );
@@ -107,6 +123,8 @@ const styles = StyleSheet.create({
   calloutRight: { left: 0 },
   calloutLeft: { left: sizes.touchTarget - sizes.markerCalloutWidth },
   calloutText: { flex: 1 },
+  calloutCopy: { flex: 1, gap: spacing.xs },
+  calloutCondition: { fontSize: 11, lineHeight: 14 },
   pin: { width: sizes.barrierPinWidth, height: sizes.barrierPinHeight },
   selectedPin: { width: sizes.selectedPinWidth, height: sizes.selectedPinHeight },
   largePin: { width: sizes.largeBarrierPinWidth, height: sizes.largeBarrierPinHeight },

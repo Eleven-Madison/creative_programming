@@ -4,7 +4,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { mockBarriers } from './data/mock';
+import CampusRouteMap from './components/CampusRouteMap';
+import { campusPoints } from './data/campus-points';
 import { CampusLocationProvider } from './hooks/useCampusLocation';
 import { ReducedMotionContext, useSystemReducedMotion } from './hooks/useReducedMotion';
 import ActiveNavigationScreen from './screens/ActiveNavigationScreen';
@@ -21,6 +22,7 @@ const GeoJsonMap = Platform.OS === 'web' ? require('./components/GeoJsonMap.web'
 const renderCampusMap = GeoJsonMap
   ? (props) => <GeoJsonMap geojson={campusGeoJson} label="Campus map near Milan Building" {...props} />
   : undefined;
+const renderHomeMap = renderCampusMap ?? (props => <CampusRouteMap isHome {...props} />);
 
 const defaultPreferences = {
   voiceEnabled: true,
@@ -94,9 +96,8 @@ function CampusApp() {
             <Stack.Screen name="Home" options={{ title: 'Home', headerShown: false }}>
               {({ navigation }) => (
                 <HomeScreen
-                  renderMap={renderCampusMap}
-                  mapFallback={renderCampusMap ? undefined : <LocalMapScreen geojson={campusGeoJson} isHome />}
-                  barriers={mockBarriers}
+                  renderMap={renderHomeMap}
+                  barriers={campusPoints}
                   markerSize={preferences.markerSize}
                   markerContrast={preferences.markerContrast}
                   onBarrierDetails={(locationId) => navigation.navigate('BarrierInfo', { locationId })}

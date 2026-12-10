@@ -1,0 +1,948 @@
+[
+  {
+    "id": "M001",
+    "sourceId": "M001",
+    "sourcePages": [
+      2
+    ],
+    "name": "米兰楼正门",
+    "mapCoordinate": [
+      108.61583333,
+      34.25444444
+    ],
+    "originalCoordinate": "E108°36′57″，N34°15′16″",
+    "affectedSegment": "西梧桐路 → 米兰楼正门",
+    "kind": "barrier",
+    "types": [
+      "outdoor_steps",
+      "tactile_path_blocked"
+    ],
+    "condition": "阶梯、盲道被占",
+    "description": "正面有台阶。无法绕行",
+    "passability": {
+      "wheelchair": "blocked",
+      "heavy_load": "difficult",
+      "cycling": "unknown",
+      "blind": "difficult"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": "photos/M001/M001_wide.jpg",
+      "detail": "photos/M001/M001_detail.jpg",
+      "all": [
+        "photos/M001/M001_detail.jpg",
+        "photos/M001/M001_detail2.jpg",
+        "photos/M001/M001_detail3.jpg",
+        "photos/M001/M001_wide.jpg"
+      ]
+    },
+    "mapStatus": "outside_map",
+    "overlapGroup": "milan-entrance"
+  },
+  {
+    "id": "M002",
+    "sourceId": "M002",
+    "sourcePages": [
+      3
+    ],
+    "name": "米兰楼正门",
+    "mapCoordinate": [
+      108.61583333,
+      34.25444444
+    ],
+    "originalCoordinate": "E108°36′57″，N34°15′16″",
+    "affectedSegment": "格非路 → 西梧桐路",
+    "kind": "barrier",
+    "types": [
+      "steep_slope"
+    ],
+    "condition": "较陡斜坡",
+    "description": "室外陡坡。人行道被占，无法安全绕行。",
+    "passability": {
+      "wheelchair": "difficult",
+      "heavy_load": "difficult",
+      "cycling": "unknown",
+      "blind": "difficult"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": "photos/M002/M001_wide.jpg",
+      "detail": "photos/M002/M002_detail.jpg",
+      "all": [
+        "photos/M002/M001_detail2.jpg",
+        "photos/M002/M001_wide.jpg",
+        "photos/M002/M002_detail.jpg"
+      ]
+    },
+    "mapStatus": "outside_map",
+    "overlapGroup": "milan-entrance"
+  },
+  {
+    "id": "M003",
+    "sourceId": "M003",
+    "sourcePages": [
+      4
+    ],
+    "name": "米兰楼内部道路连接处",
+    "mapCoordinate": [
+      108.64972222,
+      34.25472222
+    ],
+    "originalCoordinate": "E108°38′59″，N34°15′17″",
+    "affectedSegment": "格非路 → 米兰楼内部道路",
+    "kind": "barrier",
+    "types": [
+      "outdoor_steps"
+    ],
+    "condition": "台阶",
+    "description": "楼梯有角度，行人易滑倒。无法绕行",
+    "passability": {
+      "wheelchair": "blocked",
+      "heavy_load": "difficult",
+      "cycling": "blocked",
+      "blind": "difficult"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": null,
+      "detail": "photos/M003/M003_detail1.jpg",
+      "all": [
+        "photos/M003/M003_detail1.jpg",
+        "photos/M003/M003_detail2.jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  },
+  {
+    "id": "R001",
+    "sourceId": "R001",
+    "sourcePages": [
+      5
+    ],
+    "name": "人居楼南侧门",
+    "mapCoordinate": [
+      108.65,
+      34.255
+    ],
+    "originalCoordinate": "E108°39′00″，N34°15′18″",
+    "affectedSegment": "梧桐路 → 人居楼南侧门",
+    "kind": "barrier",
+    "types": [
+      "outdoor_steps",
+      "accessible_ramp"
+    ],
+    "condition": "台阶（旁有坡道）",
+    "description": "入口有台阶，可从侧面坡道绕过",
+    "passability": {
+      "wheelchair": "passable",
+      "heavy_load": "passable",
+      "cycling": "blocked",
+      "blind": "passable"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": "photos/R001/R001_wide.jpg",
+      "detail": "photos/R001/R001_detail.jpg",
+      "all": [
+        "photos/R001/R001_detail.jpg",
+        "photos/R001/R001_wide.jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  },
+  {
+    "id": "R002",
+    "sourceId": "R002",
+    "sourcePages": [
+      6
+    ],
+    "name": "人居楼 B1 室外楼梯",
+    "mapCoordinate": [
+      108.64972222,
+      34.25527778
+    ],
+    "originalCoordinate": "E108°38′59″，N34°15′19″",
+    "affectedSegment": "米兰楼人居楼中间道路 →人居 B1 门",
+    "kind": "barrier",
+    "types": [
+      "outdoor_steps"
+    ],
+    "condition": "台阶（室外长楼梯）",
+    "description": "室外直达 B1 需走长楼梯，没有其他绕行路线",
+    "passability": {
+      "wheelchair": "blocked",
+      "heavy_load": "difficult",
+      "cycling": "blocked",
+      "blind": "difficult"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": null,
+      "detail": "photos/R002/R002_detail.jpg",
+      "all": [
+        "photos/R002/R002_detail.jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  },
+  {
+    "id": "R003-1",
+    "sourceId": "R003",
+    "sourcePages": [
+      7
+    ],
+    "name": "人居楼西侧两小门（1）",
+    "mapCoordinate": [
+      108.64944444,
+      34.25527778
+    ],
+    "originalCoordinate": "E108°38′58″ / 59″，N34°15′19″ / 18″",
+    "affectedSegment": "米兰人居中间道路 → 人居楼西门",
+    "kind": "barrier",
+    "types": [
+      "outdoor_steps",
+      "other_barrier"
+    ],
+    "condition": "台阶",
+    "description": "入口有台阶，门常锁",
+    "passability": {
+      "wheelchair": "blocked",
+      "heavy_load": "difficult",
+      "cycling": "blocked",
+      "blind": "difficult"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": "photos/R003/R003_wide.jpg",
+      "detail": null,
+      "all": [
+        "photos/R003/R003_wide.jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  },
+  {
+    "id": "R003-2",
+    "sourceId": "R003",
+    "sourcePages": [
+      7
+    ],
+    "name": "人居楼西侧两小门（2）",
+    "mapCoordinate": [
+      108.64972222,
+      34.255
+    ],
+    "originalCoordinate": "E108°38′58″ / 59″，N34°15′19″ / 18″",
+    "affectedSegment": "米兰人居中间道路 → 人居楼西门",
+    "kind": "barrier",
+    "types": [
+      "outdoor_steps",
+      "other_barrier"
+    ],
+    "condition": "台阶",
+    "description": "入口有台阶，门常锁",
+    "passability": {
+      "wheelchair": "blocked",
+      "heavy_load": "difficult",
+      "cycling": "blocked",
+      "blind": "difficult"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": "photos/R003/R003_wide.jpg",
+      "detail": null,
+      "all": [
+        "photos/R003/R003_wide.jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  },
+  {
+    "id": "R004",
+    "sourceId": "R004",
+    "sourcePages": [
+      8
+    ],
+    "name": "人居楼北侧门",
+    "mapCoordinate": [
+      108.64972222,
+      34.25555556
+    ],
+    "originalCoordinate": "E108°38′59″，N34°15′20″",
+    "affectedSegment": "西红枫路 → 人居楼北侧门",
+    "kind": "barrier",
+    "types": [
+      "outdoor_steps"
+    ],
+    "condition": "台阶",
+    "description": "北侧门前有台阶，无盲道",
+    "passability": {
+      "wheelchair": "blocked",
+      "heavy_load": "difficult",
+      "cycling": "blocked",
+      "blind": "unknown"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": "photos/R004/R004_wide.jpg",
+      "detail": null,
+      "all": [
+        "photos/R004/R004_wide.jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  },
+  {
+    "id": "R005",
+    "sourceId": "R005",
+    "sourcePages": [
+      9
+    ],
+    "name": "人居楼附近人行道",
+    "mapCoordinate": [
+      108.65,
+      34.25583333
+    ],
+    "originalCoordinate": "E108°39′00″，N34°15′21″",
+    "affectedSegment": "西红枫路 → 人居建筑",
+    "kind": "barrier",
+    "types": [
+      "tactile_path_blocked"
+    ],
+    "condition": "盲道被占（自行车占道）",
+    "description": "停放的自行车占用人行道及盲道",
+    "passability": {
+      "wheelchair": "blocked",
+      "heavy_load": "blocked",
+      "cycling": "blocked",
+      "blind": "blocked"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": null,
+      "detail": "photos/R005/R005_detail.jpg",
+      "all": [
+        "photos/R005/R005_detail.jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  },
+  {
+    "id": "R006",
+    "sourceId": "R006",
+    "sourcePages": [
+      10
+    ],
+    "name": "人居楼正门及旁侧坡道",
+    "mapCoordinate": [
+      108.65,
+      34.25555556
+    ],
+    "originalCoordinate": "E108°39′00″，N34°15′20″",
+    "affectedSegment": "西红枫路 → 人居楼正门",
+    "kind": "barrier",
+    "types": [
+      "outdoor_steps",
+      "other_barrier"
+    ],
+    "condition": "台阶、坡道堵塞",
+    "description": "正门有台阶，旁侧坡道被堵。",
+    "passability": {
+      "wheelchair": "blocked",
+      "heavy_load": "blocked",
+      "cycling": "blocked",
+      "blind": "difficult"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": "photos/R006/R005_wide (1).jpg",
+      "detail": "photos/R006/R005_detail (3).jpg",
+      "all": [
+        "photos/R006/R005_detail (2).jpg",
+        "photos/R006/R005_detail (3).jpg",
+        "photos/R006/R005_wide (1).jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  },
+  {
+    "id": "H001",
+    "sourceId": "H001",
+    "sourcePages": [
+      11
+    ],
+    "name": "涵英楼西入口（松林超市旁）",
+    "mapCoordinate": [
+      108.64388889,
+      34.25638889
+    ],
+    "originalCoordinate": "E108°38′38″，N34°15′23″",
+    "affectedSegment": "西红枫路 → 涵英楼西入口",
+    "kind": "barrier",
+    "types": [
+      "outdoor_steps",
+      "other_barrier"
+    ],
+    "condition": "台阶、电动车和货物堵塞",
+    "description": "门前有台阶，旁有自行车堵住入口",
+    "passability": {
+      "wheelchair": "blocked",
+      "heavy_load": "difficult",
+      "cycling": "passable",
+      "blind": "difficult"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": "photos/H001/H001_wide.jpg",
+      "detail": "photos/H001/H001_detail (2).jpg",
+      "all": [
+        "photos/H001/H001_detail (2).jpg",
+        "photos/H001/H001_detail (3).jpg",
+        "photos/H001/H001_detail.jpg",
+        "photos/H001/H001_wide.jpg"
+      ]
+    },
+    "mapStatus": "outside_map",
+    "overlapGroup": null
+  },
+  {
+    "id": "H002",
+    "sourceId": "H002",
+    "sourcePages": [
+      13
+    ],
+    "name": "涵英楼超市入口（松林超市）",
+    "mapCoordinate": [
+      108.64944444,
+      34.25666667
+    ],
+    "originalCoordinate": "E108°38′58″，N34°15′24″",
+    "affectedSegment": "西红枫路 → 涵英楼超市入口",
+    "kind": "barrier",
+    "types": [
+      "outdoor_steps",
+      "other_barrier",
+      "cycle_lane"
+    ],
+    "condition": "台阶、电动车和货物堵塞",
+    "description": "长台阶，有自行车停放区 同时有自行车专用道。",
+    "passability": {
+      "wheelchair": "blocked",
+      "heavy_load": "difficult",
+      "cycling": "passable",
+      "blind": "difficult"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": "photos/H002/H002_wide.jpg",
+      "detail": "photos/H002/H002_detail.jpg",
+      "all": [
+        "photos/H002/H002_detail.jpg",
+        "photos/H002/H002_wide.jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  },
+  {
+    "id": "H003",
+    "sourceId": "H003",
+    "sourcePages": [
+      15
+    ],
+    "name": "涵英楼北门",
+    "mapCoordinate": [
+      108.65027778,
+      34.25777778
+    ],
+    "originalCoordinate": "E108°39′01″，N34°15′28″",
+    "affectedSegment": "勤政路 → 涵英楼北门",
+    "kind": "barrier",
+    "types": [
+      "outdoor_steps",
+      "tactile_path_blocked",
+      "accessible_ramp"
+    ],
+    "condition": "台阶、电动车占盲道",
+    "description": "门口有台阶，两侧都有坡道，但易被侧边小路误导，找错入口",
+    "passability": {
+      "wheelchair": "passable",
+      "heavy_load": "passable",
+      "cycling": "passable",
+      "blind": "difficult"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": "photos/H003/H003_wide.jpg",
+      "detail": "photos/H003/H003_detail (2).jpg",
+      "all": [
+        "photos/H003/H003_detail (2).jpg",
+        "photos/H003/H003_detail (3).jpg",
+        "photos/H003/H003_detail.jpg",
+        "photos/H003/H003_wide.jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  },
+  {
+    "id": "H004",
+    "sourceId": "H004",
+    "sourcePages": [
+      16
+    ],
+    "name": "涵英楼食堂入口",
+    "mapCoordinate": [
+      108.65194444,
+      34.25805556
+    ],
+    "originalCoordinate": "E108°39′07″，N34°15′29″",
+    "affectedSegment": "东红枫路 → 涵英楼食堂入口",
+    "kind": "barrier",
+    "types": [
+      "outdoor_steps",
+      "other_barrier"
+    ],
+    "condition": "长台阶、电动车堵塞",
+    "description": "长台阶，有自行车停放区",
+    "passability": {
+      "wheelchair": "blocked",
+      "heavy_load": "difficult",
+      "cycling": "passable",
+      "blind": "difficult"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": "photos/H004/H004_wide.jpg",
+      "detail": "photos/H004/H004_detail.jpg",
+      "all": [
+        "photos/H004/H004_detail.jpg",
+        "photos/H004/H004_wide.jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  },
+  {
+    "id": "H005",
+    "sourceId": "H005",
+    "sourcePages": [
+      17
+    ],
+    "name": "涵英楼东侧门",
+    "mapCoordinate": [
+      108.65222222,
+      34.25777778
+    ],
+    "originalCoordinate": "E108°39′8″，N34°15′28″",
+    "affectedSegment": "东红枫路 → 涵英楼东侧门",
+    "kind": "barrier",
+    "types": [
+      "tactile_path_blocked",
+      "outdoor_steps"
+    ],
+    "condition": "人行道和盲道被挤占",
+    "description": "人行道和盲道被挤占。现场有自行车停放专区，台阶旁有带扶手的坡道，坡道是否可用于绕行待确认。",
+    "passability": {
+      "wheelchair": "difficult",
+      "heavy_load": "difficult",
+      "cycling": "difficult",
+      "blind": "difficult"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": null,
+      "detail": "photos/H005/H005_detail (2).jpg",
+      "all": [
+        "photos/H005/H005_detail (2).jpg",
+        "photos/H005/H005_detail.jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  },
+  {
+    "id": "H007-1",
+    "sourceId": "H007",
+    "sourcePages": [
+      19
+    ],
+    "name": "涵英楼餐厅入口",
+    "mapCoordinate": [
+      108.65138889,
+      34.25722222
+    ],
+    "originalCoordinate": "E108°39′5″/1\"，N34°15′26″/24\"",
+    "affectedSegment": "务本路 → 涵英楼餐厅/B1超市",
+    "kind": "barrier",
+    "types": [
+      "outdoor_steps"
+    ],
+    "condition": "只有台阶+石板路",
+    "description": "室外入口前有短台阶及石板路。",
+    "passability": {
+      "wheelchair": "blocked",
+      "heavy_load": "difficult",
+      "cycling": "difficult",
+      "blind": "difficult"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": null,
+      "detail": "photos/H007/H007_detail (2).jpg",
+      "all": [
+        "photos/H007/H007_detail (2).jpg",
+        "photos/H007/H007_detail (3).jpg",
+        "photos/H007/H007_detail.jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  },
+  {
+    "id": "H007-2",
+    "sourceId": "H007",
+    "sourcePages": [
+      19
+    ],
+    "name": "涵英楼B1超市入口",
+    "mapCoordinate": [
+      108.65027778,
+      34.25666667
+    ],
+    "originalCoordinate": "E108°39′5″/1\"，N34°15′26″/24\"",
+    "affectedSegment": "务本路 → 涵英楼餐厅/B1超市",
+    "kind": "barrier",
+    "types": [
+      "outdoor_steps"
+    ],
+    "condition": "只有台阶+石板路",
+    "description": "室外入口前有短台阶及石板路。",
+    "passability": {
+      "wheelchair": "blocked",
+      "heavy_load": "difficult",
+      "cycling": "difficult",
+      "blind": "difficult"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": null,
+      "detail": "photos/H007/H007_detail (2).jpg",
+      "all": [
+        "photos/H007/H007_detail (2).jpg",
+        "photos/H007/H007_detail (3).jpg",
+        "photos/H007/H007_detail.jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  },
+  {
+    "id": "H008",
+    "sourceId": "H008",
+    "sourcePages": [
+      20
+    ],
+    "name": "涵英楼正门",
+    "mapCoordinate": [
+      108.65055556,
+      34.2575
+    ],
+    "originalCoordinate": "E108°39′2″，N34°15′27″",
+    "affectedSegment": "务本路 → 涵英楼正门",
+    "kind": "accessible_entrance",
+    "types": [
+      "accessible_ramp"
+    ],
+    "condition": "正门旁有带扶手的坡道",
+    "description": "短台阶，旁有带扶手的斜坡，面对广场，空间开阔障碍物少",
+    "passability": {
+      "wheelchair": "passable",
+      "heavy_load": "passable",
+      "cycling": "passable",
+      "blind": "passable"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": "photos/H008/H008_wide.jpg",
+      "detail": "photos/H008/H008_detail (2).jpg",
+      "all": [
+        "photos/H008/H008_detail (2).jpg",
+        "photos/H008/H008_detail.jpg",
+        "photos/H008/H008_wide.jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  },
+  {
+    "id": "B001",
+    "sourceId": "B001",
+    "sourcePages": [
+      21
+    ],
+    "name": "博物馆正门",
+    "mapCoordinate": [
+      108.65138889,
+      34.25611111
+    ],
+    "originalCoordinate": "E108°39′5″，N34°15′22″",
+    "affectedSegment": "博物馆前空地 → 博物馆负一楼体育馆",
+    "kind": "barrier",
+    "types": [
+      "outdoor_steps"
+    ],
+    "condition": "（进入体育馆）只有长楼梯",
+    "description": "博物馆正门旁有通往 B1 体育馆的长楼梯。",
+    "passability": {
+      "wheelchair": "blocked",
+      "heavy_load": "difficult",
+      "cycling": "blocked",
+      "blind": "difficult"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": "photos/B001/B001_wide.jpg",
+      "detail": "photos/B001/B001_detail (2).jpg",
+      "all": [
+        "photos/B001/B001_detail (2).jpg",
+        "photos/B001/B001_detail.jpg",
+        "photos/B001/B001_wide.jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  },
+  {
+    "id": "T001",
+    "sourceId": "T001",
+    "sourcePages": [
+      22
+    ],
+    "name": "图书馆正门",
+    "mapCoordinate": [
+      108.65166667,
+      34.25638889
+    ],
+    "originalCoordinate": "E108°39′6″，N34°15′23″",
+    "affectedSegment": "图书馆馆前空地 → 图书馆正门",
+    "kind": "accessible_entrance",
+    "types": [
+      "accessible_ramp"
+    ],
+    "condition": "正门前有平缓坡道",
+    "description": "图书馆正门前路面开阔，有坡度缓的斜坡。",
+    "passability": {
+      "wheelchair": "passable",
+      "heavy_load": "passable",
+      "cycling": "passable",
+      "blind": "passable"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": "photos/T001/T001_wide.jpg",
+      "detail": null,
+      "all": [
+        "photos/T001/T001_wide.jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  },
+  {
+    "id": "T002",
+    "sourceId": "T002",
+    "sourcePages": [
+      23
+    ],
+    "name": "图书馆正门旁",
+    "mapCoordinate": [
+      108.65194444,
+      34.25638889
+    ],
+    "originalCoordinate": "E108°39′7″，N34°15′23″",
+    "affectedSegment": "图书馆馆前空地 → 图书馆B1 游泳馆",
+    "kind": "barrier",
+    "types": [
+      "outdoor_steps"
+    ],
+    "condition": "长楼梯+石板路",
+    "description": "从馆前空地到楼梯前需经过石板路。自行车只能骑到楼梯前停车，不能通过该楼梯。",
+    "passability": {
+      "wheelchair": "blocked",
+      "heavy_load": "blocked",
+      "cycling": "blocked",
+      "blind": "difficult"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": null,
+      "detail": "photos/T002/T002_detail (2).jpg",
+      "all": [
+        "photos/T002/T002_detail (2).jpg",
+        "photos/T002/T002_detail.jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  },
+  {
+    "id": "T003",
+    "sourceId": "T003",
+    "sourcePages": [
+      24
+    ],
+    "name": "图书馆南侧门",
+    "mapCoordinate": [
+      108.65222222,
+      34.25694444
+    ],
+    "originalCoordinate": "E108°39′8″，N34°15′25″",
+    "affectedSegment": "务本路→ 图书馆南侧们",
+    "kind": "closed_entrance",
+    "types": [
+      "other_barrier"
+    ],
+    "condition": "这个门常年不开",
+    "description": "这个门常年不开，通向这个门的是一条宽阔的石砖路",
+    "passability": {
+      "wheelchair": "blocked",
+      "heavy_load": "blocked",
+      "cycling": "blocked",
+      "blind": "blocked"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": null,
+      "detail": "photos/T003/T003_detail (2).jpg",
+      "all": [
+        "photos/T003/T003_detail (2).jpg",
+        "photos/T003/T003_detail.jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  },
+  {
+    "id": "T004",
+    "sourceId": "T004",
+    "sourcePages": [
+      25
+    ],
+    "name": "图书馆东侧门",
+    "mapCoordinate": [
+      108.6525,
+      34.25694444
+    ],
+    "originalCoordinate": "E108°39′9″，N34°15′25″",
+    "affectedSegment": "东红枫路→ 图书馆东侧门",
+    "kind": "closed_entrance",
+    "types": [
+      "other_barrier",
+      "narrow_passage"
+    ],
+    "condition": "入口关闭",
+    "description": "图书馆东侧门常年不开，四类人群均无法从此门通行。门外有窄小石板路。",
+    "passability": {
+      "wheelchair": "blocked",
+      "heavy_load": "blocked",
+      "cycling": "blocked",
+      "blind": "blocked"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": null,
+      "detail": "photos/T004/T004_detail (2).jpg",
+      "all": [
+        "photos/T004/T004_detail (2).jpg",
+        "photos/T004/T004_detail.jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  },
+  {
+    "id": "T005",
+    "sourceId": "T005",
+    "sourcePages": [
+      26
+    ],
+    "name": "图书馆东南侧门",
+    "mapCoordinate": [
+      108.65277778,
+      34.25638889
+    ],
+    "originalCoordinate": "E108°39′10″，N34°15′23″",
+    "affectedSegment": "格非路→ 图书馆东南侧门",
+    "kind": "closed_entrance",
+    "types": [
+      "other_barrier"
+    ],
+    "condition": "这个门常年不开",
+    "description": "这个门常年不开，通向这个门的是一条宽阔平坦的石砖路",
+    "passability": {
+      "wheelchair": "blocked",
+      "heavy_load": "blocked",
+      "cycling": "blocked",
+      "blind": "blocked"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": "photos/T005/T005_wide.jpg",
+      "detail": "photos/T005/T005_detail.jpg",
+      "all": [
+        "photos/T005/T005_detail.jpg",
+        "photos/T005/T005_wide.jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  },
+  {
+    "id": "H006",
+    "sourceId": "H006",
+    "sourcePages": [
+      18,
+      28
+    ],
+    "name": "涵英楼入口（门的方位待核实）",
+    "mapCoordinate": [
+      108.6525,
+      34.2575
+    ],
+    "originalCoordinate": "E108°39′9″，N34°15′27″",
+    "affectedSegment": "务本路 → 涵英楼入口（门的方位待核实）",
+    "kind": "barrier",
+    "types": [
+      "tactile_path_blocked",
+      "outdoor_steps",
+      "accessible_ramp"
+    ],
+    "condition": "盲道被占",
+    "description": "盲道被占。现场有短台阶、自行车停放区及带扶手的坡道。",
+    "passability": {
+      "wheelchair": "passable",
+      "heavy_load": "passable",
+      "cycling": "passable",
+      "blind": "unknown"
+    },
+    "observedDate": "2026-12-09",
+    "photos": {
+      "approach": null,
+      "detail": "photos/H006/H006_detail_wide.jpg",
+      "all": [
+        "photos/H006/H006_detail_wide.jpg"
+      ]
+    },
+    "mapStatus": "ready",
+    "overlapGroup": null
+  }
+]

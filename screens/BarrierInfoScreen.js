@@ -1,11 +1,13 @@
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BarrierContent from '../components/BarrierContent';
+import { campusPoints } from '../data/campus-points';
 import { mockBarriers } from '../data/mock';
 import { colors, sizes, spacing, typography } from '../theme';
 
 export default function BarrierInfoScreen({ navigation, route }) {
-  const barrier = mockBarriers.find(({ id }) => id === route.params?.locationId);
+  const id = route.params?.locationId;
+  const barrier = campusPoints.find(point => point.id === id) ?? mockBarriers.find(point => point.id === id);
 
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.screen}>
