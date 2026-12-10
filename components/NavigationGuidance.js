@@ -14,7 +14,8 @@ export default function NavigationGuidance({
   if (hasLocation) status = 'Location on · Follow the route on the map';
   else if (locating) status = 'Finding your location…';
   else if (locationMessage) status = 'Route preview · Location unavailable';
-  if (guidance?.status === 'arrived') status = 'You have arrived';
+  if (guidance?.instruction) status = guidance.instruction;
+  else if (guidance?.status === 'arrived') status = 'You have arrived';
   else if (guidance?.status === 'off_route') status = 'Off route · Return to the marked path';
   else if (guidance?.nextTurn) {
     const { direction, distanceMeters: untilTurn } = guidance.nextTurn;

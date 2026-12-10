@@ -23,12 +23,12 @@ export default function ActiveNavigationScreen({ route, navigation }) {
   const tracker = useMemo(() => {
     if (!routeCoordinates) return null;
     try {
-      return createRouteNavigation(routeCoordinates);
+      return createRouteNavigation(routeCoordinates, result);
     } catch (error) {
       if (error instanceof TypeError || error instanceof RangeError) return null;
       throw error;
     }
-  }, [routeCoordinates]);
+  }, [routeCoordinates, result]);
   const [tracking, setTracking] = useState(null);
 
   useEffect(() => {

@@ -1,3 +1,5 @@
+import { createSegmentGuidance } from './segmentGuidance.mjs';
+
 const radians = Math.PI / 180;
 const metersPerDegree = 6371008.8 * radians;
 
@@ -7,7 +9,7 @@ function isCoordinate(value) {
 }
 
 // Campus routes are short enough to work in a local meter grid.
-export function createRouteNavigation(coordinates) {
+export function createRouteNavigation(coordinates, route) {
   if (!Array.isArray(coordinates) || coordinates.length < 2 || !coordinates.every(isCoordinate)) {
     throw new TypeError('Expected a route with at least two [longitude, latitude] points');
   }
@@ -23,7 +25,7 @@ export function createRouteNavigation(coordinates) {
     const dy = points[index][1] - y;
     const length = Math.hypot(dx, dy);
     if (length < 0.1) continue;
-    segments.push({ x, y, dx, dy, length, start: total });
+    segments.push({ x, y, dx, dy, length, start: total, coordinateIndex: index });
     total += length;
   }
   if (!segments.length) throw new RangeError('Route has no measurable length');
@@ -40,6 +42,7 @@ export function createRouteNavigation(coordinates) {
     turns.push({ id: index, direction, at: after.start });
   }
 
+  const instruction = createSegmentGuidance(coordinates, segments, route);
   const destination = points.at(-1);
   return {
     totalDistanceMeters: Math.round(total),
@@ -71,7 +74,7 @@ export function createRouteNavigation(coordinates) {
       const status = arrived ? 'arrived' : offRouteFixes >= 2 ? 'off_route' : 'en_route';
       const progress = offRouteFixes && previous ? previous.progressMeters ?? nearest.along : nearest.along;
       const next = turns.find(turn => turn.at >= progress - 3);
-      return {
+      const guidance = {
         status,
         progressMeters: progress,
         remainingDistanceMeters: arrived ? 0 : Math.round(total - progress),
@@ -83,6 +86,7 @@ export function createRouteNavigation(coordinates) {
           distanceMeters: Math.max(0, Math.round(next.at - progress)),
         },
       };
+      return { ...guidance, instruction: instruction(guidance) };
     },
   };
 }
