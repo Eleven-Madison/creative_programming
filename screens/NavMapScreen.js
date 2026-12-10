@@ -13,9 +13,9 @@ import { colors, floatingShadow, radii, sizes, spacing, typography } from '../th
 
 const geojson = require('../data/milan_building_area_v2.geojson');
 const api = process.env.EXPO_PUBLIC_ROUTE_API_URL?.trim().replace(/\/+$/, '');
-const calculateLocalRoute = api ? null : createCampusRouter(geojson, campusMapLabels);
+const calculateLocalRoute = api ? null : createCampusRouter(geojson, campusMapLabels, require('../data/campus-points/campus-points.json'));
 const suggest = createCampusPlaceSuggest(geojson, campusMapLabels);
-const prefersFewerSteps = new Set(['wheelchair', 'heavy-load']);
+
 const networkTimeout = 10000;
 
 export default function NavMapScreen({ route, navigation }) {
@@ -23,7 +23,7 @@ export default function NavMapScreen({ route, navigation }) {
   const [origin, setOrigin] = useState(route.params?.origin === 'Current location' ? '' : route.params?.origin ?? '');
   const [destination, setDestination] = useState(route.params?.destination ?? '');
   const [status, setStatus] = useState(route.params?.status ?? 'cycling');
-  const mode = prefersFewerSteps.has(status) ? 'avoid-known-steps' : 'walking';
+  const mode = status;
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -119,9 +119,7 @@ export default function NavMapScreen({ route, navigation }) {
   const mapHeight = Math.max(sizes.routeMapMinHeight, height * sizes.routeMapHeightRatio, controlsHeight + 200);
   const canSearch = Boolean(origin.trim() && destination.trim()) && !loading;
   const modeLabel = routeModeLabel(result?.mode);
-  const modeNote = mode === 'avoid-known-steps'
-    ? 'Avoids mapped stairs. Entrances and slopes are unverified.'
-    : status === 'cycling' ? 'Walking route preview. Cycling routes are unavailable.' : 'Walking route preview.';
+  const modeNote = 'Uses mapped paths and linked field reports. Some conditions are unknown.';
   const feedback = loading ? 'Finding route…' : error;
   const startHint = origin.trim()
     ? (destination.trim() ? 'Find a route to start navigation.' : 'Enter a destination to find a route.')

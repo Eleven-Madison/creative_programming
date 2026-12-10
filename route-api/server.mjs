@@ -5,7 +5,8 @@ import { createCampusRouter } from '../services/campusRouting.mjs';
 
 const source = process.argv[2] ?? new URL('../data/milan_building_area_v2.geojson', import.meta.url);
 const map = JSON.parse(readFileSync(source, 'utf8'));
-const calculateRoute = createCampusRouter(map, campusMapLabels);
+const records = process.argv[2] ? [] : JSON.parse(readFileSync(new URL('../data/campus-points/campus-points.json', import.meta.url), 'utf8'));
+const calculateRoute = createCampusRouter(map, campusMapLabels, records);
 
 function send(res, status, data) {
   res.writeHead(status, {
