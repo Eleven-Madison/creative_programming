@@ -60,7 +60,9 @@ function MapButton({ label, onPress, disabled = false, size = sizes.touchTarget,
 export default function GeoJsonMap({
   geojson, style, label = 'Campus map', renderMarkers, markerCoordinates = noMarkers,
   onBackgroundPress, controlsHidden = false, routePoints, topInset = 0, isRouteMap = false,
+  mapOnly = false,
 }) {
+  const hideControls = controlsHidden || mapOnly;
   const map = useMemo(() => prepareGeoJsonMap(geojson), [geojson]);
   const [viewport, setViewport] = useState(emptySize);
   const { coordinate, message, locating, locate } = useCampusLocation();
@@ -84,7 +86,7 @@ export default function GeoJsonMap({
   const screenRoute = ready && projectedRoute.length ? projectedRoute.map(toScreen) : noRoute;
   const routeEnds = screenRoute.length ? [screenRoute[0], screenRoute.at(-1)] : noRoute;
   const visibleMarkers = ready ? markerCoordinates.map(position => toScreen(map.project(position))) : noMarkers;
-  const userPoint = ready && coordinate ? toScreen(map.project(coordinate)) : null;
+  const userPoint = !mapOnly && ready && coordinate ? toScreen(map.project(coordinate)) : null;
   const controlSize = isHome ? sizes.mapControlButton : sizes.touchTarget;
   const labels = ready ? visibleLabels(
     map.labels, toScreen, viewport,
@@ -94,7 +96,7 @@ export default function GeoJsonMap({
       ...(userPoint ? [{ ...userPoint, radius: userLocationMarkerRadius }] : []),
     ],
     camera.zoom, {
-      isHome, controlsHidden, topInset: frame.topInset, compactControls: frame.compactControls, controlSize,
+      isHome, controlsHidden: hideControls, topInset: frame.topInset, compactControls: frame.compactControls, controlSize,
     },
   ) : [];
 
@@ -174,7 +176,7 @@ export default function GeoJsonMap({
         </View>
       )}
       <UserLocationMarker point={userPoint} />
-      {ready && !controlsHidden && (
+      {ready && !hideControls && (
         <View style={[styles.controls, !isHome && styles.standardControls, isHome && styles.homeControls, frame.compactControls && styles.compactControls]}>
           <MapButton label="Zoom in" size={controlSize} disabled={!canZoomIn} onPress={zoomIn}>
             <Text style={[styles.buttonText, isHome && styles.homeButtonText]}>+</Text>
@@ -194,7 +196,7 @@ export default function GeoJsonMap({
             onPress={() => locate(position => latestCenter.current(position))} />
         </View>
       )}
-      {!controlsHidden && (
+      {!hideControls && (
         <UserLocationFeedback message={message} style={isHome ? styles.homeFeedback : frame.compactControls && styles.compactFeedback} />
       )}
       {ready && geojson.attribution && (

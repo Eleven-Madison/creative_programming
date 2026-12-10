@@ -11,7 +11,6 @@ import { ReducedMotionContext, useSystemReducedMotion } from './hooks/useReduced
 import ActiveNavigationScreen from './screens/ActiveNavigationScreen';
 import BarrierInfoScreen from './screens/BarrierInfoScreen';
 import HomeScreen from './screens/HomeScreen';
-import LocalMapScreen from './screens/LocalMapScreen';
 import NavMapScreen from './screens/NavMapScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import { colors, motion } from './theme';
@@ -23,6 +22,11 @@ const renderCampusMap = GeoJsonMap
   ? (props) => <GeoJsonMap geojson={campusGeoJson} label="Campus map near Milan Building" {...props} />
   : undefined;
 const renderHomeMap = renderCampusMap ?? (props => <CampusRouteMap isHome {...props} />);
+const openMapPreview = __DEV__ && Platform.OS !== 'web' && process.env.EXPO_PUBLIC_MAP_ONLY === '1';
+
+function MapPreviewScreen() {
+  return renderCampusMap ? renderCampusMap({ mapOnly: true }) : <CampusRouteMap mapOnly />;
+}
 
 const defaultPreferences = {
   voiceEnabled: true,
@@ -82,7 +86,7 @@ function CampusApp() {
         <StatusBar style="dark" />
         <NavigationContainer theme={navigationTheme} linking={linking}>
           <Stack.Navigator
-            initialRouteName="Home"
+            initialRouteName={openMapPreview ? "LocalMap" : "Home"}
             screenOptions={{
               headerBackTitle: 'Back',
               headerTintColor: colors.text,
@@ -90,9 +94,11 @@ function CampusApp() {
               animationDuration: motion.screenDuration,
             }}
           >
-            <Stack.Screen name="LocalMap" options={{ headerShown: false }}>
-              {() => renderCampusMap ? renderCampusMap() : <LocalMapScreen geojson={campusGeoJson} />}
-            </Stack.Screen>
+            <Stack.Screen
+              name="LocalMap"
+              component={MapPreviewScreen}
+              options={{ headerShown: false }}
+            />
             <Stack.Screen name="Home" options={{ title: 'Home', headerShown: false }}>
               {({ navigation }) => (
                 <HomeScreen

@@ -70,7 +70,9 @@ function MapButton({ label, disabled = false, onPress, size = sizes.touchTarget,
 export default function CampusRouteMap({
   points = noRoute, controlsHeight = 0, onBackgroundPress, onInteractionChange,
   isHome = false, renderMarkers, markerCoordinates = noRoute, controlsHidden = false,
+  mapOnly = false,
 }) {
+  const hideControls = controlsHidden || mapOnly;
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [camera, setCamera] = useState(CENTERED_CAMERA);
   const { coordinate, message, locating, locate } = useCampusLocation();
@@ -79,7 +81,7 @@ export default function CampusRouteMap({
   const projectedRoute = useMemo(() => points.map(map.project), [points]);
   const frame = createMapFrame(map, viewport, {
     isHome,
-    isRouteMap: !isHome,
+    isRouteMap: !isHome && !mapOnly,
     topInset: controlsHeight,
     projectedRoute,
   });
@@ -176,7 +178,7 @@ export default function CampusRouteMap({
     { ...toScreen(projectedRoute.at(-1)), radius: 12 },
   ] : [];
   const [first, last] = routePins;
-  const userPoint = coordinate && scale > 0 ? toScreen(map.project(coordinate)) : null;
+  const userPoint = !mapOnly && coordinate && scale > 0 ? toScreen(map.project(coordinate)) : null;
   const pointMarkers = markerCoordinates.map(point => ({ ...toScreen(map.project(point)), radius: sizes.barrierPinHeight / 2 }));
   const labelMarkers = [
     ...routePins,
@@ -185,7 +187,10 @@ export default function CampusRouteMap({
   ];
   const labels = scale > 0 ? visibleLabels(
     map.labels, toScreen, viewport, labelMarkers, camera.zoom,
-    { isHome, topInset: frame.topInset, compactControls: frame.compactControls, controlSize: isHome ? sizes.mapControlButton : sizes.touchTarget, controlsHidden },
+    {
+      isHome, topInset: frame.topInset, compactControls: frame.compactControls,
+      controlSize: isHome ? sizes.mapControlButton : sizes.touchTarget, controlsHidden: hideControls,
+    },
   ) : [];
 
   return (
@@ -245,7 +250,7 @@ export default function CampusRouteMap({
         accessible
         accessibilityRole="image"
         accessibilityLabel={labels.length ? `Campus map. ${labels.map(({ name }) => name).join(', ')}` : 'Campus map'}
-        accessibilityHint="Drag to pan, pinch or use the buttons to zoom."
+        accessibilityHint={mapOnly ? "Drag to pan or pinch to zoom." : "Drag to pan, pinch or use the buttons to zoom."}
         style={StyleSheet.absoluteFill}
       />
       {renderMarkers && scale > 0 && viewport.width > 0 && viewport.height > 0 && (
@@ -257,7 +262,7 @@ export default function CampusRouteMap({
         </View>
       )}
       {userPoint && <UserLocationMarker point={userPoint} />}
-      {scale > 0 && !controlsHidden && (
+      {scale > 0 && !hideControls && (
         <View style={[styles.controls, isHome ? styles.homeControls : styles.standardControls, frame.compactControls && styles.compactControls]}>
           <MapButton size={isHome ? sizes.mapControlButton : sizes.touchTarget} label="Zoom in" disabled={camera.zoom >= MAP_ZOOM.max} onPress={() => updateCamera(MAP_ZOOM.step)}>
             <Text style={[styles.buttonText, isHome && styles.homeButtonText]}>+</Text>
@@ -275,7 +280,7 @@ export default function CampusRouteMap({
             locating={locating} onPress={() => locate(centerOnLocation)} />
         </View>
       )}
-      {!controlsHidden && <UserLocationFeedback message={message} style={isHome ? styles.homeFeedback : frame.compactControls && styles.compactFeedback} />}
+      {!hideControls && <UserLocationFeedback message={message} style={isHome ? styles.homeFeedback : frame.compactControls && styles.compactFeedback} />}
       <View pointerEvents="none" style={styles.attributionArea}>
         <Text style={styles.attribution}>{geojson.attribution} · ODbL</Text>
       </View>

@@ -21,12 +21,17 @@ export default function SearchBar({ onVoicePress, onSearch }) {
 
   useEffect(() => () => clearTimeout(blurTimeout.current), []);
 
+  function clearSearch() {
+    clearTimeout(blurTimeout.current);
+    setQuery('');
+    setShowSuggestions(false);
+  }
+
   function submitSearch(value = query) {
     const destination = value.trim();
     if (destination && onSearch) {
-      clearTimeout(blurTimeout.current);
       input.current?.blur();
-      setShowSuggestions(false);
+      clearSearch();
       onSearch(destination);
     } else {
       input.current?.focus();
@@ -41,7 +46,7 @@ export default function SearchBar({ onVoicePress, onSearch }) {
   function blurSearch(event) {
     if (web && event.currentTarget.contains(event.relatedTarget)) return;
     clearTimeout(blurTimeout.current);
-    blurTimeout.current = setTimeout(() => setShowSuggestions(false), 150);
+    blurTimeout.current = setTimeout(clearSearch, 150);
   }
 
   return (
@@ -85,10 +90,7 @@ export default function SearchBar({ onVoicePress, onSearch }) {
         places={places}
         label="Destination suggestions"
         style={web ? styles.webSuggestions : styles.nativeSuggestions}
-        onSelect={({ title }) => {
-          setQuery(title);
-          submitSearch(title);
-        }}
+        onSelect={({ title }) => submitSearch(title)}
       />
     </View>
   );
