@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, Keyboard, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BarrierMarker from '../components/BarrierMarker';
 import BarrierSheet from '../components/BarrierSheet';
@@ -66,7 +66,10 @@ export default function HomeScreen({
         {renderMap({
           renderMarkers,
           markerCoordinates: mapBarriers.map(({ mapCoordinate }) => mapCoordinate),
-          onBackgroundPress: () => sheet.current?.close(),
+          onBackgroundPress: () => {
+            Keyboard.dismiss();
+            sheet.current?.close();
+          },
           controlsHidden: Boolean(selectedBarrier),
         })}
       </View>
