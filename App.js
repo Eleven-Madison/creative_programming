@@ -7,10 +7,14 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import CampusRouteMap from './components/CampusRouteMap';
 import { campusPoints } from './data/campus-points';
 import { CampusLocationProvider } from './hooks/useCampusLocation';
+import useCollection from './hooks/useCollection';
+import useLocalMarkers from './hooks/useLocalMarkers';
 import { ReducedMotionContext, useSystemReducedMotion } from './hooks/useReducedMotion';
 import ActiveNavigationScreen from './screens/ActiveNavigationScreen';
 import BarrierInfoScreen from './screens/BarrierInfoScreen';
 import HomeScreen from './screens/HomeScreen';
+import CollectionScreen from './screens/CollectionScreen';
+import CollectionDetailScreen from './screens/CollectionDetailScreen';
 import NavMapScreen from './screens/NavMapScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import { colors, motion } from './theme';
@@ -60,6 +64,8 @@ const linking = {
       NavMap: 'route',
       BarrierInfo: 'barriers/:locationId',
       Settings: 'settings',
+      Collection: 'collection',
+      CollectionDetail: 'collection/:pointId',
     },
   },
 };
@@ -75,6 +81,8 @@ export default function App() {
 function CampusApp() {
   const [preferences, setPreferences] = useState(defaultPreferences);
   const reduceMotion = useSystemReducedMotion();
+  const collection = useCollection();
+  const localMarkers = useLocalMarkers();
 
   function updatePreference(key, value) {
     setPreferences((previous) => ({ ...previous, [key]: value }));
@@ -104,12 +112,36 @@ function CampusApp() {
                 <HomeScreen
                   renderMap={renderHomeMap}
                   barriers={campusPoints}
+                  localMarkers={localMarkers.points}
+                  onSaveMarker={localMarkers.saveMarker}
                   markerSize={preferences.markerSize}
                   markerContrast={preferences.markerContrast}
-                  onBarrierDetails={(locationId) => navigation.navigate('BarrierInfo', { locationId })}
+                  wristbandConnected={preferences.wristbandConnected}
+                  collection={collection}
+                  onBarrierDetails={(locationId, barrierType) => navigation.navigate('BarrierInfo', { locationId, barrierType })}
                   onProfilePress={() => navigation.navigate('Settings')}
+                  onCollectionPress={() => navigation.navigate('Collection')}
                   onRouteRequest={(trip) => navigation.navigate('NavMap', trip)}
                 />
+              )}
+            </Stack.Screen>
+            <Stack.Screen name="Collection" options={{ headerShown: false }}>
+              {({ navigation }) => (
+                <CollectionScreen
+                  items={collection.items}
+                  loading={collection.loading}
+                  error={collection.error}
+                  onRemove={collection.removeItems}
+                  onUndo={collection.undoRemoval}
+                  canUndo={collection.canUndo}
+                  onOpenItem={item => navigation.navigate('CollectionDetail', { pointId: item.pointId })}
+                  onBack={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home')}
+                />
+              )}
+            </Stack.Screen>
+            <Stack.Screen name="CollectionDetail" options={{ headerShown: false }}>
+              {({ navigation, route }) => (
+                <CollectionDetailScreen navigation={navigation} route={route} collection={collection} />
               )}
             </Stack.Screen>
             <Stack.Screen
@@ -122,11 +154,11 @@ function CampusApp() {
               component={ActiveNavigationScreen}
               options={{ title: 'Active Navigation', headerShown: false }}
             />
-            <Stack.Screen
-              name="BarrierInfo"
-              component={BarrierInfoScreen}
-              options={{ title: 'Barrier Information' }}
-            />
+            <Stack.Screen name="BarrierInfo" options={{ title: 'Barrier Information' }}>
+              {({ navigation, route }) => (
+                <BarrierInfoScreen navigation={navigation} route={route} collection={collection} localMarkers={localMarkers.points} />
+              )}
+            </Stack.Screen>
             <Stack.Screen name="Settings" options={{ title: 'Settings', headerShown: false }}>
               {({ navigation }) => (
                 <SettingsScreen

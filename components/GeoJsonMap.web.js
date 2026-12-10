@@ -60,13 +60,14 @@ function MapButton({ label, onPress, disabled = false, size = sizes.touchTarget,
 export default function GeoJsonMap({
   geojson, style, label = 'Campus map', renderMarkers, markerCoordinates = noMarkers,
   onBackgroundPress, controlsHidden = false, routePoints, topInset = 0, isRouteMap = false,
-  mapOnly = false,
+  mapOnly = false, onCenterCoordinateChange,
 }) {
   const hideControls = controlsHidden || mapOnly;
   const map = useMemo(() => prepareGeoJsonMap(geojson), [geojson]);
   const [viewport, setViewport] = useState(emptySize);
   const { coordinate, message, locating, locate } = useCampusLocation();
   const latestCenter = useRef(null);
+  const reportedCenter = useRef(null);
   const isHome = Boolean(renderMarkers);
   const projectedRoute = useMemo(() => (
     map && routePoints?.length ? routePoints.map(map.project) : noRoute
@@ -105,6 +106,22 @@ export default function GeoJsonMap({
       if (ready) centerOn(frame, map.project(position));
     };
   });
+
+  useLayoutEffect(() => {
+    if (!onCenterCoordinateChange) {
+      reportedCenter.current = null;
+      return;
+    }
+    if (!map || !viewport.width || !viewport.height || !Number.isFinite(scale) || scale <= 0) return;
+    const coordinate = map.unproject({
+      x: (viewport.width / 2 - offsetX) / scale,
+      y: (viewport.height / 2 - offsetY) / scale,
+    });
+    const previous = reportedCenter.current;
+    if (previous && previous[0] === coordinate[0] && previous[1] === coordinate[1]) return;
+    reportedCenter.current = coordinate;
+    onCenterCoordinateChange(coordinate);
+  }, [map, viewport.width, viewport.height, scale, offsetX, offsetY, onCenterCoordinateChange]);
 
   function measure({ nativeEvent: { layout: { width, height } } }) {
     setViewport(previous => previous.width === width && previous.height === height ? previous : { width, height });
@@ -185,7 +202,7 @@ export default function GeoJsonMap({
             <Text style={[styles.buttonText, isHome && styles.homeButtonText]}>−</Text>
           </MapButton>
           <MapButton label="Reset map view" size={controlSize} onPress={reset}>
-            <svg aria-hidden="true" width={isHome ? 24 : 20} height={isHome ? 24 : 20}
+            <svg aria-hidden="true" width={20} height={20}
               viewBox="0 0 24 24" fill="none"
               stroke={colors.text} strokeWidth="1.5" strokeLinecap="round">
               <circle cx="12" cy="12" r={isHome ? 7 : 6} />
@@ -241,7 +258,7 @@ const styles = StyleSheet.create({
   buttonActive: { backgroundColor: colors.selected },
   buttonDisabled: { opacity: 0.35 },
   buttonText: { color: colors.text, fontSize: 24, lineHeight: 28 },
-  homeButtonText: { fontSize: 26, lineHeight: 30 },
+  homeButtonText: { fontSize: 22, lineHeight: 26 },
   attributionArea: { position: 'absolute', alignSelf: 'center', bottom: spacing.xs },
   attribution: {
     backgroundColor: colors.surface,

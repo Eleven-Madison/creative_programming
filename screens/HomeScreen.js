@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Animated, Keyboard, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BarrierMarker from '../components/BarrierMarker';
@@ -6,6 +6,7 @@ import BarrierSheet from '../components/BarrierSheet';
 import IconButton from '../components/IconButton';
 import FloatingMapToolbar from '../components/FloatingMapToolbar';
 import SearchBar from '../components/SearchBar';
+import MarkLocationOverlay, { MarkLocationPin } from '../components/MarkLocationOverlay';
 import TravelModePicker from '../components/TravelModePicker';
 import { getBarrierTypesForMode } from '../components/travelModes';
 import { getCampusPointMarker } from '../data/campus-points';
@@ -15,19 +16,31 @@ const profileIcon = require('../assets/Personalise.png');
 
 export default function HomeScreen({
   renderMap, barriers = [], onBarrierDetails, onVoicePress, onProfilePress, onRouteRequest,
-  markerSize, markerContrast,
+  markerSize, markerContrast, wristbandConnected = false, onCollectionPress, collection, localMarkers = [], onSaveMarker,
 }) {
   const [travelMode, setTravelMode] = useState('cycling');
   const [preview, setPreview] = useState(null);
   const sheet = useRef(null);
+  const [markStage, setMarkStage] = useState(null);
+  const [centerCoordinate, setCenterCoordinate] = useState(null);
+  const marking = markStage !== null;
+  const closeMarking = useCallback(() => setMarkStage(null), []);
   const visibleBarrierTypes = getBarrierTypesForMode(travelMode);
-  const mapBarriers = barriers.filter(point => point.mapStatus === 'ready').flatMap(point => {
+  const visibleBarriers = barriers.filter(point => point.mapStatus === 'ready').flatMap(point => {
     const barrierType = getCampusPointMarker(point, travelMode, visibleBarrierTypes);
     return barrierType ? [{ ...point, barrierType }] : [];
   });
-  const selectedBarrier = barriers.find(({ id }) => id === preview?.id);
+  const mapBarriers = [...visibleBarriers, ...localMarkers];
+  const selectedBarrier = mapBarriers.find(({ id }) => id === preview?.id);
   const sheetLift = selectedBarrier ? preview.lift : null;
   const sheetHeight = selectedBarrier ? preview.height : 0;
+
+  function startMarking() {
+    Keyboard.dismiss();
+    setPreview(null);
+    setCenterCoordinate(null);
+    setMarkStage('position');
+  }
 
   function selectBarrier(id) {
     if (preview?.id === id) {
@@ -45,6 +58,7 @@ export default function HomeScreen({
       }
       return (
         <BarrierMarker
+          interactive={!marking}
           key={id}
           name={name}
           condition={condition}
@@ -54,7 +68,7 @@ export default function HomeScreen({
           large={markerSize === 'large'}
           highContrast={markerContrast === 'high'}
           selected={id === selectedBarrier?.id}
-          onPress={() => selectBarrier(id)}
+          onPress={marking ? undefined : () => selectBarrier(id)}
         />
       );
     });
@@ -70,10 +84,14 @@ export default function HomeScreen({
             Keyboard.dismiss();
             sheet.current?.close();
           },
-          controlsHidden: Boolean(selectedBarrier),
+          controlsHidden: marking || Boolean(selectedBarrier),
+          onCenterCoordinateChange: markStage === 'position' ? setCenterCoordinate : undefined,
         })}
+        {markStage === 'position' && <MarkLocationPin />}
       </View>
       <SafeAreaView pointerEvents="box-none" style={styles.overlay}>
+        <View pointerEvents="box-none" style={styles.overlayContent}>
+        {marking ? <View pointerEvents="none" style={styles.headerSpace} /> : (
         <View pointerEvents="box-none" style={[styles.controls, styles.inset]}>
           <SearchBar
             onVoicePress={onVoicePress}
@@ -84,8 +102,16 @@ export default function HomeScreen({
             })}
           />
         </View>
+        )}
         <View pointerEvents="box-none" style={styles.mapArea}>
-          <FloatingMapToolbar />
+          <FloatingMapToolbar
+            wristbandConnected={wristbandConnected}
+            onCollectionPress={marking ? undefined : onCollectionPress}
+            onMarkPress={onSaveMarker && !marking ? startMarking : undefined}
+            marking={marking}
+            onCloseMarking={closeMarking}
+          />
+          {!marking && (
           <View
             pointerEvents={selectedBarrier ? 'none' : 'box-none'}
             aria-hidden={Boolean(selectedBarrier)}
@@ -104,22 +130,37 @@ export default function HomeScreen({
               />
             </View>
           </View>
+          )}
           {selectedBarrier && (
             <View pointerEvents="box-none" style={styles.sheetLayer}>
               <BarrierSheet
                 key={selectedBarrier.id}
                 ref={sheet}
                 barrier={selectedBarrier}
+                saved={collection?.isSaved(selectedBarrier.id) ?? false}
+                onToggleSaved={collection && !localMarkers.includes(selectedBarrier) ? () => collection.toggleItem(selectedBarrier) : undefined}
+                savingDisabled={collection?.loading}
+                collectionError={collection?.error}
                 height={sheetHeight}
                 lift={sheetLift}
                 onHeightChange={(height) => setPreview((current) => (
                   current?.lift === sheetLift && current.height !== height ? { ...current, height } : current
                 ))}
                 onClose={() => setPreview((current) => current?.lift === sheetLift ? null : current)}
-                onDetails={() => onBarrierDetails(selectedBarrier.id)}
+                onDetails={() => onBarrierDetails(selectedBarrier.id, selectedBarrier.barrierType)}
               />
             </View>
           )}
+        </View>
+        {marking && (
+          <MarkLocationOverlay
+            coordinate={centerCoordinate}
+            stage={markStage}
+            onStageChange={setMarkStage}
+            onClose={closeMarking}
+            onSave={onSaveMarker}
+          />
+        )}
         </View>
       </SafeAreaView>
     </View>
@@ -132,6 +173,8 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingTop: spacing.xl,
   },
+  overlayContent: { flex: 1, minHeight: 0 },
+  headerSpace: { height: sizes.searchHeight },
   mapArea: { flex: 1, minHeight: 0 },
   controls: {
     width: '100%',
