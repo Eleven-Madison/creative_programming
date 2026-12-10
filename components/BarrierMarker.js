@@ -10,6 +10,7 @@ const selectedMarker = require('../assets/GreenBarrier.png');
 
 export default function BarrierMarker({
   name, condition, barrierType, position, selected, large, highContrast, anchoredToMap, markerAreaShift, onPress,
+  interactive = true,
 }) {
   const contrastWarning = highContrast && barrierType === 'warning';
   const typeMarker = contrastWarning ? null : barrierTypeIcons[barrierType];
@@ -28,7 +29,10 @@ export default function BarrierMarker({
 
   return (
     <Animated.View
-      pointerEvents="box-none"
+      pointerEvents={interactive ? 'box-none' : 'none'}
+      accessibilityElementsHidden={!interactive}
+      importantForAccessibility={interactive ? 'auto' : 'no-hide-descendants'}
+      aria-hidden={!interactive}
       style={[
         styles.anchor,
         large && styles.largeAnchor,

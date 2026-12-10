@@ -4,22 +4,25 @@ import useReducedMotion from '../hooks/useReducedMotion';
 import { colors, floatingShadow, radii, sizes, spacing } from '../theme';
 
 const toggleIcon = require('../assets/toolsOn.png');
+const selectedMarkIcon = require('../assets/markSelected.png');
 const mapTools = [
-  { icon: require('../assets/mark.png'), label: 'Mark a location' },
+  { icon: require('../assets/mark.png'), label: 'Mark a location', action: 'mark' },
   { icon: require('../assets/bookmark.png'), label: 'Saved places', action: 'collection' },
   {
     icon: require('../assets/watch.png'),
     background: require('../assets/watchOn.png'),
-    label: 'Connect wristband',
+    label: 'Wristband',
+    action: 'wristband',
   },
 ];
 
 const dragThreshold = 5;
 const edgeInset = spacing.lg;
-const toolbarWidth = sizes.mapToolbarButton + spacing.sm * 2;
-const panelTopPadding = sizes.mapToolbarButton + spacing.sm * 2;
-const expandedHeight = panelTopPadding + (sizes.mapToolbarButton + spacing.sm) * mapTools.length;
-const expandedHeightWithBounce = expandedHeight + spacing.sm;
+const toolbarGap = sizes.mapToolbarGap;
+const toolbarWidth = sizes.mapToolbarButton + toolbarGap * 2;
+const panelTopPadding = sizes.mapToolbarButton + toolbarGap * 2;
+const expandedHeight = panelTopPadding + (sizes.mapToolbarButton + toolbarGap) * mapTools.length;
+const expandedHeightWithBounce = expandedHeight + toolbarGap;
 const toolbarSpring = { stiffness: 280, damping: 22, mass: 1 };
 
 function clampPosition(position, bounds, toolbarSize) {
@@ -29,7 +32,9 @@ function clampPosition(position, bounds, toolbarSize) {
   };
 }
 
-export default function FloatingMapToolbar({ onCollectionPress }) {
+export default function FloatingMapToolbar({
+  onCollectionPress, onMarkPress, marking, onCloseMarking, wristbandConnected = false,
+}) {
   const [expanded, setExpanded] = useState(false);
   const [panelVisible, setPanelVisible] = useState(false);
   const [bounds, setBounds] = useState({ width: 0, height: 0 });
@@ -121,12 +126,12 @@ export default function FloatingMapToolbar({ onCollectionPress }) {
     onPanResponderTerminationRequest: () => false,
   }), []);
 
-  function openCollection() {
+  function activateTool(onPress) {
     if (dragging.current) {
       dragging.current = false;
       return;
     }
-    onCollectionPress?.();
+    onPress?.();
   }
 
   function toggle() {
@@ -134,6 +139,7 @@ export default function FloatingMapToolbar({ onCollectionPress }) {
       dragging.current = false;
       return;
     }
+    if (marking) onCloseMarking?.();
     if (!expanded) setPanelVisible(true);
     setExpanded(!expanded);
   }
@@ -165,23 +171,25 @@ export default function FloatingMapToolbar({ onCollectionPress }) {
           >
             <View style={styles.panelContents}>
               {mapTools.map(({ icon, background, label, action }) => {
-                const isCollection = action === 'collection' && onCollectionPress;
-                const Tool = isCollection ? Pressable : View;
+                const onPress = action === 'collection' ? onCollectionPress : action === 'mark' ? onMarkPress : undefined;
+                const Tool = onPress ? Pressable : View;
+                const isWristband = action === 'wristband';
                 return (
                   <Tool
                     key={label}
-                    accessibilityLabel={label}
+                    accessibilityLabel={isWristband ? (wristbandConnected ? 'Wristband connected' : 'Wristband disconnected') : label}
                     accessible
-                    accessibilityRole={isCollection ? 'button' : undefined}
-                    onPressIn={isCollection ? () => { dragging.current = false; } : undefined}
-                    onPress={isCollection ? openCollection : undefined}
+                    accessibilityRole={onPress ? 'button' : isWristband ? 'image' : undefined}
+                    accessibilityState={action === 'mark' ? { selected: Boolean(marking) } : undefined}
+                    onPressIn={onPress ? () => { dragging.current = false; } : undefined}
+                    onPress={onPress ? () => activateTool(onPress) : undefined}
                     style={styles.toolButton}
                   >
-                    {background && (
+                    {background && wristbandConnected && (
                       <Image source={background} resizeMode="contain" style={styles.watchBackground} />
                     )}
                     <Image
-                      source={icon}
+                      source={action === 'mark' && marking ? selectedMarkIcon : icon}
                       resizeMode="contain"
                       style={background ? styles.watchForeground : styles.toolIcon}
                     />
@@ -193,7 +201,7 @@ export default function FloatingMapToolbar({ onCollectionPress }) {
         )}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={expanded ? 'Close map tools' : 'Open map tools'}
+          accessibilityLabel={marking ? 'Exit marker placement' : expanded ? 'Close map tools' : 'Open map tools'}
           accessibilityState={{ expanded }}
           onPressIn={() => { dragging.current = false; }}
           onPress={toggle}
@@ -237,7 +245,7 @@ const styles = StyleSheet.create({
   panelContents: {
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: toolbarGap,
     paddingTop: panelTopPadding,
     borderRadius: radii.pill,
     overflow: 'hidden',
@@ -256,5 +264,8 @@ const styles = StyleSheet.create({
     width: sizes.mapToolbarIcon,
     height: sizes.mapToolbarIcon,
   },
-  watchForeground: { width: 24, height: 35 },
+  watchForeground: {
+    width: sizes.mapToolbarIcon * 24 / 60,
+    height: sizes.mapToolbarIcon * 35 / 60,
+  },
 });

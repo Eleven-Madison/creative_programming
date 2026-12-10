@@ -55,10 +55,11 @@ export const sizes = {
   compactModeIcon: 20,
   endpointDot: 8,
   userLocationMarker: 36,
-  mapToolbarCollapsed: 76,
-  mapToolbarButton: 68,
-  mapToolbarIcon: 60,
-  mapControlButton: 64,
+  mapToolbarCollapsed: 56,
+  mapToolbarButton: 44,
+  mapToolbarIcon: 40,
+  mapToolbarGap: 6,
+  mapControlButton: 44,
   routeMapMinHeight: 230,
   routeMapHeightRatio: 0.61,
   routeCardMinHeight: 64,
@@ -146,4 +147,19 @@ export const barrierDetailsTheme = {
     bookmarkHeight: 24,
     sheetMaxHeight: '60%',
   },
+};
+
+export const collectionDetailTheme = {
+  colors: { action: '#D1F16A' },
+  typography: {
+    title: { fontSize: 28, lineHeight: 35, fontWeight: '500', color: colors.text },
+    name: { fontSize: 23, lineHeight: 30, fontWeight: '500', color: colors.text },
+    body: { fontSize: 16, lineHeight: 24, color: colors.text },
+    action: { fontSize: 20, lineHeight: 26, color: colors.text },
+  },
+  sizes: { bottomBar: 64 },
+};
+
+export const markLocationTheme = {
+  action: '#D1F16A',
 };

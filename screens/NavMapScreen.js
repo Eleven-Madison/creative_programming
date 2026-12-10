@@ -9,6 +9,7 @@ import { campusMapLabels } from '../data/campusMapLabels';
 import { createCampusPlaceSuggest } from '../services/campusPlaceSuggest.mjs';
 import { createCampusRouter } from '../services/campusRouting.mjs';
 import { hasMappedLine, routeModeLabel } from '../services/campusRouteResult.mjs';
+import { routeDestinationValue } from '../services/collectionDestination.mjs';
 import { colors, floatingShadow, radii, sizes, spacing, typography } from '../theme';
 
 const geojson = require('../data/milan_building_area_v2.geojson');
@@ -22,6 +23,7 @@ export default function NavMapScreen({ route, navigation }) {
   const { height } = useWindowDimensions();
   const [origin, setOrigin] = useState(route.params?.origin === 'Current location' ? '' : route.params?.origin ?? '');
   const [destination, setDestination] = useState(route.params?.destination ?? '');
+  const [destinationCoordinate, setDestinationCoordinate] = useState(route.params?.destinationCoordinate ?? null);
   const [status, setStatus] = useState(route.params?.status ?? 'cycling');
   const mode = prefersFewerSteps.has(status) ? 'avoid-known-steps' : 'walking';
   const [result, setResult] = useState(null);
@@ -43,7 +45,10 @@ export default function NavMapScreen({ route, navigation }) {
 
   function setEndpoint(field, value) {
     const isOrigin = field === 'origin';
-    if ((isOrigin ? origin : destination) === value) return;
+    // Editing or choosing a suggestion replaces the saved entrance binding.
+    const coordinateChanged = !isOrigin && destinationCoordinate !== null;
+    if (!isOrigin) setDestinationCoordinate(null);
+    if ((isOrigin ? origin : destination) === value && !coordinateChanged) return;
     (isOrigin ? setOrigin : setDestination)(value);
     clearResult();
   }
@@ -69,7 +74,7 @@ export default function NavMapScreen({ route, navigation }) {
   async function findRoutes() {
     dismissEditing();
     const start = origin.trim();
-    const end = destination.trim();
+    const end = routeDestinationValue(destination, destinationCoordinate);
     if (!start || !end) return;
     request.current?.abort();
     const controller = new AbortController();

@@ -5,10 +5,10 @@ import { campusPoints } from '../data/campus-points';
 import { mockBarriers } from '../data/mock';
 import { colors, sizes, spacing, typography } from '../theme';
 
-export default function BarrierInfoScreen({ navigation, route, collection }) {
+export default function BarrierInfoScreen({ navigation, route, collection, localMarkers = [] }) {
   const id = route.params?.locationId;
   const point = campusPoints.find(point => point.id === id);
-  const barrier = point ?? mockBarriers.find(point => point.id === id);
+  const barrier = point ?? localMarkers.find(marker => marker.id === id) ?? mockBarriers.find(marker => marker.id === id);
 
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.screen}>

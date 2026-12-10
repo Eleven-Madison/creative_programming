@@ -70,7 +70,7 @@ function MapButton({ label, disabled = false, onPress, size = sizes.touchTarget,
 export default function CampusRouteMap({
   points = noRoute, controlsHeight = 0, onBackgroundPress, onInteractionChange,
   isHome = false, renderMarkers, markerCoordinates = noRoute, controlsHidden = false,
-  mapOnly = false,
+  mapOnly = false, onCenterCoordinateChange,
 }) {
   const hideControls = controlsHidden || mapOnly;
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
@@ -78,6 +78,7 @@ export default function CampusRouteMap({
   const { coordinate, message, locating, locate } = useCampusLocation();
   const gesture = useRef(null);
   const latest = useRef(null);
+  const reportedCenter = useRef(null);
   const projectedRoute = useMemo(() => points.map(map.project), [points]);
   const frame = createMapFrame(map, viewport, {
     isHome,
@@ -173,6 +174,22 @@ export default function CampusRouteMap({
   }), []);
 
   const { scale, x: originX, y: originY, toScreen } = mapTransform(frame, camera);
+  useLayoutEffect(() => {
+    if (!onCenterCoordinateChange) {
+      reportedCenter.current = null;
+      return;
+    }
+    if (!map || !viewport.width || !viewport.height || !Number.isFinite(scale) || scale <= 0) return;
+    const coordinate = map.unproject({
+      x: (viewport.width / 2 - originX) / scale,
+      y: (viewport.height / 2 - originY) / scale,
+    });
+    const previous = reportedCenter.current;
+    if (previous && previous[0] === coordinate[0] && previous[1] === coordinate[1]) return;
+    reportedCenter.current = coordinate;
+    onCenterCoordinateChange(coordinate);
+  }, [viewport.width, viewport.height, scale, originX, originY, onCenterCoordinateChange]);
+
   const routePins = projectedRoute.length ? [
     { ...toScreen(projectedRoute[0]), radius: 12 },
     { ...toScreen(projectedRoute.at(-1)), radius: 12 },
@@ -271,7 +288,7 @@ export default function CampusRouteMap({
             <Text style={[styles.buttonText, isHome && styles.homeButtonText]}>−</Text>
           </MapButton>
           <MapButton size={isHome ? sizes.mapControlButton : sizes.touchTarget} label={points.length ? 'Fit route' : 'Reset map view'} onPress={() => setCamera(CENTERED_CAMERA)}>
-            <Svg width={isHome ? 24 : 20} height={isHome ? 24 : 20} viewBox="0 0 24 24" fill="none" stroke={colors.text} strokeWidth={1.5}>
+            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={colors.text} strokeWidth={1.5}>
               <Circle cx={12} cy={12} r={isHome ? 7 : 6} />
               <Path d={isHome ? 'M12 1v4m0 14v4M1 12h4m14 0h4' : 'M12 2v4m0 12v4M2 12h4m12 0h4'} strokeLinecap="round" />
             </Svg>
@@ -314,7 +331,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   buttonText: { color: colors.text, fontSize: 24, lineHeight: 28 },
-  homeButtonText: { fontSize: 26, lineHeight: 30 },
+  homeButtonText: { fontSize: 22, lineHeight: 26 },
   pressed: { backgroundColor: colors.selected },
   disabled: { opacity: 0.35 },
   attributionArea: { position: 'absolute', alignSelf: 'center', bottom: spacing.xs },

@@ -104,6 +104,7 @@ export function prepareGeoJsonMap(geojson) {
   const longitude = (west + east) / 2;
   const longitudeScale = Math.cos(latitude * Math.PI / 180) * 100000;
   const project = ([lon, lat]) => ({ x: (lon - longitude) * longitudeScale, y: (latitude - lat) * 100000 });
+  const unproject = ({ x, y }) => [longitude + x / longitudeScale, latitude - y / 100000];
   const focusSize = {
     width: Math.max(1, (east - west) * longitudeScale),
     height: Math.max(1, (north - south) * 100000),
@@ -132,5 +133,5 @@ export function prepareGeoJsonMap(geojson) {
     }
   }
   labels.sort((left, right) => right.priority - left.priority);
-  return { paths, labels, focusSize, contentSize, project };
+  return { paths, labels, focusSize, contentSize, project, unproject };
 }
