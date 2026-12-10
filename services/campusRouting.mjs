@@ -1,4 +1,9 @@
-export function createCampusRouter(map, campusMapLabels) {
+import { campusTravelProfiles, createCampusAccessPolicy } from './campusAccessPolicy.mjs';
+import { fieldPathAssignments } from './fieldPathAssignments.mjs';
+
+export function createCampusRouter(map, campusMapLabels, records = []) {
+  const assignments = fieldPathAssignments.filter(entry => records.some(point => point.id === entry.pointId));
+  const factorFor = createCampusAccessPolicy(records, assignments);
   const walkable = new Set([
     'footway', 'pedestrian', 'steps', 'path', 'residential', 'living_street',
     'service', 'unclassified', 'tertiary', 'secondary', 'track',
@@ -33,8 +38,8 @@ export function createCampusRouter(map, campusMapLabels) {
         const distance = meters(a.point, b.point);
         if (!distance) continue;
         const steps = p.highway === 'steps';
-        if (p['oneway:foot'] !== '-1') a.edges.push({ to: b, distance, steps });
-        if (p['oneway:foot'] !== 'yes') b.edges.push({ to: a, distance, steps });
+        if (p['oneway:foot'] !== '-1') a.edges.push({ to: b, distance, steps, properties: p });
+        if (p['oneway:foot'] !== 'yes') b.edges.push({ to: a, distance, steps, properties: p });
       }
     }
   }
@@ -48,7 +53,7 @@ export function createCampusRouter(map, campusMapLabels) {
     return distance <= 35 ? { node: closest, distance } : null;
   }
 
-  function route(from, to, avoidSteps) {
+  function route(from, to, mode) {
     const costs = new Map([[from, 0]]);
     const previous = new Map();
     const pending = new Set([from]);
@@ -60,12 +65,15 @@ export function createCampusRouter(map, campusMapLabels) {
       if (current === to) {
         const points = [current.point];
         for (let p = previous.get(current); p; p = previous.get(p)) points.push(p.point);
-        return { points: points.reverse(), distance: costs.get(current) };
+        points.reverse();
+        const distance = points.reduce((sum, point, i) => i ? sum + meters(points[i - 1], point) : sum, 0);
+        return { points, distance, cost: costs.get(current) };
       }
       pending.delete(current);
-      for (const { to, distance, steps } of current.edges) {
-        const cost = costs.get(current) + distance;
-        if ((avoidSteps && steps) || cost >= (costs.get(to) ?? Infinity)) continue;
+      for (const { to, distance, steps, properties } of current.edges) {
+        const factor = factorFor(mode, current.point, to.point, properties);
+        const cost = costs.get(current) + distance * factor;
+        if ((mode === 'avoid-known-steps' && steps) || cost >= (costs.get(to) ?? Infinity)) continue;
         costs.set(to, cost);
         previous.set(to, current);
         pending.add(to);
@@ -130,23 +138,63 @@ export function createCampusRouter(map, campusMapLabels) {
   }
 
   return function calculateRoute(origin, destination, mode = 'walking') {
-    if (!origin || !destination || !['walking', 'avoid-known-steps'].includes(mode)) {
+    if (!origin || !destination || (!['walking', 'avoid-known-steps'].includes(mode) && !Object.hasOwn(campusTravelProfiles, mode))) {
       return { status: 400, data: { error: 'Supply two campus place names or longitude,latitude coordinates.' } };
     }
-    const { match: from } = resolve(origin);
-    const { match: to } = resolve(destination);
-    if (!from || !to) {
-      return {
-        status: 422,
-        data: { error: `Cannot match "${!from ? origin : destination}" to a nearby mapped campus road.` },
-      };
+    function endpointOptions(value) {
+      const resolved = resolve(value).match;
+      const profile = campusTravelProfiles[mode];
+      if (!profile) return resolved ? [resolved] : [];
+      const feature = (searchIndex.get(normalize(value)) ?? []).find(item => item.properties?.building);
+      const building = feature?.properties?.name;
+      const entranceIds = {
+        '涵英楼': ['H003', 'H005', 'H006', 'H008'],
+        '创新港图书资料中心': ['T001', 'T003', 'T004', 'T005'],
+      }[building];
+      if (!entranceIds) return resolved ? [resolved] : [];
+      const entrances = records.filter(point => entranceIds.includes(point.id));
+      if (!entrances.length) return resolved ? [resolved] : [];
+      const options = [];
+      for (const entrance of entrances) {
+        const status = entrance.passability[profile.field];
+        if (entrance.kind === 'closed_entrance' || status === 'blocked') continue;
+        const match = snap(entrance.mapCoordinate);
+        if (!match) continue;
+        options.push({ ...match, entrance: entrance.id, status });
+      }
+      // A building may have no surveyed entrance connected to a mapped node.
+      // Keep its ordinary approach available, explicitly unverified.
+      return options.length ? options : resolved && entrances.some(point =>
+        point.kind !== 'closed_entrance' && point.passability[profile.field] !== 'blocked')
+        ? [{ ...resolved, status: 'unknown' }] : [];
     }
-    const result = route(from.node, to.node, mode === 'avoid-known-steps');
+    const starts = endpointOptions(origin);
+    const ends = endpointOptions(destination);
+    if (!starts.length || !ends.length) {
+      return { status: 422, data: { error: 'Could not match an available approach to both places.' } };
+    }
+    let result, from, to;
+    let bestScore = Infinity;
+    const penalty = match => match.status === 'difficult' ? 100 : match.status === 'unknown' ? 150 : 0;
+    for (const start of starts) {
+      for (const end of ends) {
+        const candidate = route(start.node, end.node, mode);
+        if (!candidate) continue;
+        const score = candidate.cost + start.distance + end.distance + penalty(start) + penalty(end);
+        if (score < bestScore) {
+          bestScore = score;
+          result = candidate;
+          from = start;
+          to = end;
+        }
+      }
+    }
     if (!result) return { status: 404, data: { error: 'No connected route found' } };
     return {
       status: 200,
       data: {
         mode, distanceMeters: Math.round(result.distance), fieldVerified: false,
+        originEntranceId: from.entrance ?? null, destinationEntranceId: to.entrance ?? null,
         originSnapMeters: Math.round(from.distance), destinationSnapMeters: Math.round(to.distance),
         geometry: {
           type: 'LineString',

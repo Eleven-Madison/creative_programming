@@ -8,5 +8,7 @@ export function hasMappedLine(result) {
 }
 
 export function routeModeLabel(mode) {
+  const names = { wheelchair: 'Wheelchair route', 'heavy-load': 'Heavy load route', cycling: 'Cycling route', 'low-vision': 'Visual impairment route' };
+  if (Object.hasOwn(names, mode)) return names[mode];
   return mode === 'avoid-known-steps' ? 'Avoid known steps' : 'Walking route';
 }
