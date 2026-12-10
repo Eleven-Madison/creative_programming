@@ -19,6 +19,14 @@ export const buildingEntrances = [{
   tactilePaving: false,
   steps: false,
   description: 'Gentle approach without steps or tactile paving.',
+}, {
+  id: 'reading-center-door',
+  building: 'way/870325661',
+  // Screenshot mark on the southwest facade; the approach to the footway is estimated.
+  coordinate: [108.6520571, 34.2566761],
+  road: 'way/1017723388',
+  roadSegment: [[108.6521849, 34.2560203], [108.651568, 34.256862]],
+  join: [108.65179936, 34.25654633],
 }];
 
 export function entranceGraph(map) {
