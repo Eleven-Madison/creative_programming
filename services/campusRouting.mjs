@@ -1,3 +1,4 @@
+import { entranceGraph } from './buildingEntrances.mjs';
 import { campusTravelProfiles, createCampusAccessPolicy } from './campusAccessPolicy.mjs';
 import { fieldPathAssignments } from './fieldPathAssignments.mjs';
 
@@ -26,7 +27,8 @@ export function createCampusRouter(map, campusMapLabels, records = []) {
     return nodes.get(id);
   }
 
-  for (const { properties: p = {}, geometry } of map.features) {
+  const { features, gates } = entranceGraph(map);
+  for (const { properties: p = {}, geometry } of features) {
     if (!walkable.has(p.highway) || p.area === 'yes' ||
         blocked.has(p.foot) || (p.foot == null && blocked.has(p.access))) continue;
     const lines = geometry?.type === 'LineString' ? [geometry.coordinates]
@@ -142,6 +144,16 @@ export function createCampusRouter(map, campusMapLabels, records = []) {
       return { status: 400, data: { error: 'Supply two campus place names or longitude,latitude coordinates.' } };
     }
     function endpointOptions(value) {
+      const matches = searchIndex.get(normalize(value)) ?? [];
+      const entrancesForBuilding = matches.length === 1 && gates.get(matches[0].id);
+      if (entrancesForBuilding) {
+        return entrancesForBuilding.map(gate => ({
+          node: nodes.get(key(gate.coordinate)),
+          distance: 0,
+          entrance: gate.id,
+          status: gate.access?.[mode] ?? 'passable',
+        })).filter(option => option.status !== 'blocked');
+      }
       const resolved = resolve(value).match;
       const profile = campusTravelProfiles[mode];
       if (!profile) return resolved ? [resolved] : [];
