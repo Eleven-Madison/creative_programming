@@ -6,7 +6,7 @@ import { colors, floatingShadow, radii, sizes, spacing } from '../theme';
 const toggleIcon = require('../assets/toolsOn.png');
 const mapTools = [
   { icon: require('../assets/mark.png'), label: 'Mark a location' },
-  { icon: require('../assets/bookmark.png'), label: 'Saved places' },
+  { icon: require('../assets/bookmark.png'), label: 'Saved places', action: 'collection' },
   {
     icon: require('../assets/watch.png'),
     background: require('../assets/watchOn.png'),
@@ -29,7 +29,7 @@ function clampPosition(position, bounds, toolbarSize) {
   };
 }
 
-export default function FloatingMapToolbar() {
+export default function FloatingMapToolbar({ onCollectionPress }) {
   const [expanded, setExpanded] = useState(false);
   const [panelVisible, setPanelVisible] = useState(false);
   const [bounds, setBounds] = useState({ width: 0, height: 0 });
@@ -101,7 +101,7 @@ export default function FloatingMapToolbar() {
     onPanResponderGrant: () => {
       const current = latest.current;
       dragOrigin.current = current.position;
-      dragging.current = false;
+      dragging.current = true;
     },
     onPanResponderMove: (_, gesture) => {
       const current = latest.current;
@@ -120,6 +120,14 @@ export default function FloatingMapToolbar() {
     },
     onPanResponderTerminationRequest: () => false,
   }), []);
+
+  function openCollection() {
+    if (dragging.current) {
+      dragging.current = false;
+      return;
+    }
+    onCollectionPress?.();
+  }
 
   function toggle() {
     if (dragging.current) {
@@ -156,18 +164,30 @@ export default function FloatingMapToolbar() {
             style={[styles.panel, { height: panelHeight }]}
           >
             <View style={styles.panelContents}>
-              {mapTools.map(({ icon, background, label }) => (
-                <View key={label} accessibilityLabel={label} accessible style={styles.toolButton}>
-                  {background && (
-                    <Image source={background} resizeMode="contain" style={styles.watchBackground} />
-                  )}
-                  <Image
-                    source={icon}
-                    resizeMode="contain"
-                    style={background ? styles.watchForeground : styles.toolIcon}
-                  />
-                </View>
-              ))}
+              {mapTools.map(({ icon, background, label, action }) => {
+                const isCollection = action === 'collection' && onCollectionPress;
+                const Tool = isCollection ? Pressable : View;
+                return (
+                  <Tool
+                    key={label}
+                    accessibilityLabel={label}
+                    accessible
+                    accessibilityRole={isCollection ? 'button' : undefined}
+                    onPressIn={isCollection ? () => { dragging.current = false; } : undefined}
+                    onPress={isCollection ? openCollection : undefined}
+                    style={styles.toolButton}
+                  >
+                    {background && (
+                      <Image source={background} resizeMode="contain" style={styles.watchBackground} />
+                    )}
+                    <Image
+                      source={icon}
+                      resizeMode="contain"
+                      style={background ? styles.watchForeground : styles.toolIcon}
+                    />
+                  </Tool>
+                );
+              })}
             </View>
           </Animated.View>
         )}

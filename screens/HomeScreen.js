@@ -15,7 +15,7 @@ const profileIcon = require('../assets/Personalise.png');
 
 export default function HomeScreen({
   renderMap, barriers = [], onBarrierDetails, onVoicePress, onProfilePress, onRouteRequest,
-  markerSize, markerContrast,
+  markerSize, markerContrast, onCollectionPress, collection,
 }) {
   const [travelMode, setTravelMode] = useState('cycling');
   const [preview, setPreview] = useState(null);
@@ -25,7 +25,7 @@ export default function HomeScreen({
     const barrierType = getCampusPointMarker(point, travelMode, visibleBarrierTypes);
     return barrierType ? [{ ...point, barrierType }] : [];
   });
-  const selectedBarrier = barriers.find(({ id }) => id === preview?.id);
+  const selectedBarrier = mapBarriers.find(({ id }) => id === preview?.id);
   const sheetLift = selectedBarrier ? preview.lift : null;
   const sheetHeight = selectedBarrier ? preview.height : 0;
 
@@ -85,7 +85,7 @@ export default function HomeScreen({
           />
         </View>
         <View pointerEvents="box-none" style={styles.mapArea}>
-          <FloatingMapToolbar />
+          <FloatingMapToolbar onCollectionPress={onCollectionPress} />
           <View
             pointerEvents={selectedBarrier ? 'none' : 'box-none'}
             aria-hidden={Boolean(selectedBarrier)}
@@ -110,13 +110,17 @@ export default function HomeScreen({
                 key={selectedBarrier.id}
                 ref={sheet}
                 barrier={selectedBarrier}
+                saved={collection?.isSaved(selectedBarrier.id) ?? false}
+                onToggleSaved={collection ? () => collection.toggleItem(selectedBarrier) : undefined}
+                savingDisabled={collection?.loading}
+                collectionError={collection?.error}
                 height={sheetHeight}
                 lift={sheetLift}
                 onHeightChange={(height) => setPreview((current) => (
                   current?.lift === sheetLift && current.height !== height ? { ...current, height } : current
                 ))}
                 onClose={() => setPreview((current) => current?.lift === sheetLift ? null : current)}
-                onDetails={() => onBarrierDetails(selectedBarrier.id)}
+                onDetails={() => onBarrierDetails(selectedBarrier.id, selectedBarrier.barrierType)}
               />
             </View>
           )}

@@ -5,16 +5,24 @@ import { campusPoints } from '../data/campus-points';
 import { mockBarriers } from '../data/mock';
 import { colors, sizes, spacing, typography } from '../theme';
 
-export default function BarrierInfoScreen({ navigation, route }) {
+export default function BarrierInfoScreen({ navigation, route, collection }) {
   const id = route.params?.locationId;
-  const barrier = campusPoints.find(point => point.id === id) ?? mockBarriers.find(point => point.id === id);
+  const point = campusPoints.find(point => point.id === id);
+  const barrier = point ?? mockBarriers.find(point => point.id === id);
 
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
         {barrier ? (
           <>
-            <BarrierContent barrier={barrier} />
+            <BarrierContent
+              barrier={barrier}
+              barrierType={route.params?.barrierType}
+              saved={collection?.isSaved(id) ?? false}
+              onToggleSaved={point && collection ? () => collection.toggleItem(point) : undefined}
+              savingDisabled={collection?.loading}
+              collectionError={collection?.error}
+            />
             <Text accessibilityRole="header" style={typography.sectionTitle}>Reviews</Text>
             <Text style={typography.caption}>No reviews yet.</Text>
           </>

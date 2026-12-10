@@ -106,3 +106,44 @@ export const motion = {
   pressDuration: 130,
   pressedScale: 0.98,
 };
+
+// Collection screen tokens stay separate from the map controls.
+export const collectionTheme = {
+  colors: {
+    background: '#F8F9F6',
+    muted: '#929292',
+    separator: '#EDEDED',
+    thumbnail: '#D9D9D9',
+    selection: '#AEFF00',
+    overlay: 'rgba(0, 0, 0, 0.16)',
+    destructive: '#A63636',
+  },
+  typography: {
+    title: { fontSize: 30, lineHeight: 38, fontWeight: '500', color: colors.text },
+    name: { fontSize: 16, lineHeight: 22, fontWeight: '500', color: colors.text },
+    detail: { fontSize: 13, lineHeight: 19, color: '#929292' },
+    filter: { fontSize: 15, lineHeight: 21, color: colors.text },
+    action: { fontSize: 17, lineHeight: 24, color: colors.text },
+  },
+  sizes: {
+    header: 82,
+    thumbnail: 70,
+    row: 100,
+    selection: 14,
+    filterBar: 44,
+    bottomBar: 64,
+  },
+};
+
+export const barrierDetailsTheme = {
+  typography: {
+    title: { fontSize: 24, lineHeight: 30, fontWeight: '500', color: colors.text },
+    description: { fontSize: 17, lineHeight: 24, color: colors.text },
+  },
+  sizes: {
+    badge: 36,
+    bookmarkWidth: 18,
+    bookmarkHeight: 24,
+    sheetMaxHeight: '60%',
+  },
+};

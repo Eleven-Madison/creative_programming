@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import useReducedMotion from '../hooks/useReducedMotion';
-import { colors, floatingShadow, motion, radii, sizes, spacing, typography } from '../theme';
+import { barrierDetailsTheme, colors, floatingShadow, motion, radii, sizes, spacing, typography } from '../theme';
 import BarrierContent from './BarrierContent';
 
-export default function BarrierSheet({ barrier, height, lift, onClose, onDetails, onHeightChange, ref }) {
+export default function BarrierSheet({
+  barrier, height, lift, onClose, onDetails, onHeightChange, ref,
+  saved, onToggleSaved, savingDisabled, collectionError,
+}) {
   const reduceMotion = useReducedMotion();
   const dragStart = useRef(null);
+  const handleDragged = useRef(false);
   const closing = useRef(false);
   const translateY = useMemo(() => Animated.subtract(height, lift), [height, lift]);
 
@@ -56,8 +60,12 @@ export default function BarrierSheet({ barrier, height, lift, onClose, onDetails
   useImperativeHandle(ref, () => ({ close }), [close]);
 
   const { panHandlers } = useMemo(() => PanResponder.create({
-    onStartShouldSetPanResponder: () => height > 0 && !closing.current,
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponderCapture: (_, { dx, dy }) => (
+      height > 0 && !closing.current && Math.hypot(dx, dy) > 5
+    ),
     onPanResponderGrant: () => {
+      handleDragged.current = true;
       lift.stopAnimation((position) => {
         dragStart.current = { position, lastMove: 0 };
       });
@@ -92,25 +100,46 @@ export default function BarrierSheet({ barrier, height, lift, onClose, onDetails
 
   return (
     <Animated.View
-      pointerEvents={height ? 'auto' : 'none'}
+      pointerEvents={height ? 'box-none' : 'none'}
       style={[styles.sheet, !height && styles.measuring, { transform: [{ translateY }] }]}
       onLayout={({ nativeEvent }) => onHeightChange(nativeEvent.layout.height)}
     >
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Pressable accessibilityRole="button" onPress={() => close()} style={styles.close}>
-          <Text style={typography.button}>Close</Text>
-        </Pressable>
-        <BarrierContent barrier={barrier} />
+      <View {...panHandlers} style={styles.handleArea}>
         <Pressable
           accessibilityRole="button"
-          onPress={onDetails}
-          style={({ pressed }) => [styles.details, pressed && styles.pressed]}
+          accessibilityLabel="Close location details"
+          accessibilityHint="Drag down or activate to close."
+          onPressIn={() => { handleDragged.current = false; }}
+          onPress={() => {
+            if (handleDragged.current) {
+              handleDragged.current = false;
+              return;
+            }
+            close();
+          }}
+          style={styles.handleTarget}
         >
-          <Text style={typography.button}>More details and reviews</Text>
+          <View pointerEvents="none" style={styles.handle} />
         </Pressable>
-      </ScrollView>
-      <View {...panHandlers} style={styles.handleTarget}>
-        <View pointerEvents="none" style={styles.handle} />
+      </View>
+      <View style={styles.surface}>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <BarrierContent
+            barrier={barrier}
+            compact
+            saved={saved}
+            onToggleSaved={onToggleSaved}
+            savingDisabled={savingDisabled}
+            collectionError={collectionError}
+          />
+          <Pressable
+            accessibilityRole="button"
+            onPress={onDetails}
+            style={({ pressed }) => [styles.details, pressed && styles.pressed]}
+          >
+            <Text style={typography.button}>More details and reviews</Text>
+          </Pressable>
+        </ScrollView>
       </View>
     </Animated.View>
   );
@@ -118,26 +147,29 @@ export default function BarrierSheet({ barrier, height, lift, onClose, onDetails
 
 const styles = StyleSheet.create({
   sheet: {
-    ...floatingShadow,
     width: '100%',
     maxWidth: sizes.controlsMaxWidth,
-    maxHeight: '82%',
+    maxHeight: barrierDetailsTheme.sizes.sheetMaxHeight,
     flexShrink: 1,
     alignSelf: 'center',
-    borderRadius: radii.sheet,
-    backgroundColor: colors.surface,
   },
   measuring: { opacity: 0 },
-  scroll: { flexGrow: 0, flexShrink: 1, marginTop: spacing.sm + sizes.sheetHandleHeight },
+  surface: {
+    ...floatingShadow,
+    flexShrink: 1,
+    minHeight: 0,
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radii.sheet,
+    borderTopRightRadius: radii.sheet,
+    overflow: 'hidden',
+  },
+  scroll: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
+  handleArea: { flexShrink: 0, alignItems: 'center' },
   handleTarget: {
-    position: 'absolute',
-    top: 0,
-    alignSelf: 'center',
+    width: sizes.sheetHandleWidth + spacing.xl * 2,
+    height: sizes.touchTarget,
     alignItems: 'center',
-    minWidth: sizes.sheetHandleWidth + spacing.xl,
-    minHeight: sizes.touchTarget,
-    paddingTop: spacing.sm,
-    zIndex: 1,
+    justifyContent: 'center',
     ...Platform.select({ web: { cursor: 'grab', touchAction: 'none', userSelect: 'none' } }),
   },
   handle: {
@@ -146,13 +178,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     backgroundColor: colors.sheetHandle,
   },
-  content: { padding: spacing.xl, paddingTop: spacing.xs, gap: spacing.lg },
-  close: {
-    alignSelf: 'flex-end',
-    minHeight: sizes.touchTarget,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-  },
+  content: { padding: spacing.xl, gap: spacing.xl },
   details: {
     minHeight: sizes.touchTarget,
     justifyContent: 'center',
