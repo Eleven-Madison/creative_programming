@@ -34,22 +34,36 @@ export function createSegmentGuidance(coordinates, segments, route = {}) {
     }
   }
   return function instruction(progress) {
-    if (progress.status === 'arrived') return end ? 'Arrived at the ' + end : 'You have arrived';
-    if (progress.status !== 'en_route' || progress.offRouteFixes) return null;
-    const { nextTurn, progressMeters, remainingDistanceMeters } = progress;
-    const parts = [];
-    if (start && progressMeters <= 8) parts.push('Start at the ' + start);
-    if (nextTurn) {
-      const action = { left: 'Turn left', right: 'Turn right', u_turn: 'Make a U-turn' }[nextTurn.direction];
-      parts.push(nextTurn.distanceMeters <= 5 ? action + '.' : action + ' in ' + nextTurn.distanceMeters + ' m.');
-    } else if (end && remainingDistanceMeters <= 45) {
-      parts.push('Approach the ' + end);
-    } else {
-      parts.push('Continue along the marked path.');
+    const cues = [];
+    function add(id, text, announce = true) {
+      cues.push({ id, text, announce });
     }
-    if (warnings.some(s => progressMeters >= s.start - 20 && progressMeters <= s.start + s.length)) {
-      parts.push('Parked bicycles were reported on the sidewalk and tactile paving along this section.');
+    if (progress.status === 'arrived') {
+      add('arrival', end ? 'Arrived at the ' + end : 'You have arrived');
+    } else if (progress.status === 'off_route') {
+      add('off-route', 'Off route. Return to the marked path.');
+    } else if (progress.status === 'en_route' && !progress.offRouteFixes) {
+      const { nextTurn, progressMeters, remainingDistanceMeters } = progress;
+      if (progressMeters <= 8) add('departure', start ? 'Start at the ' + start : 'Follow the marked path.');
+      if (nextTurn) {
+        const { id, direction, distanceMeters } = nextTurn;
+        const action = { left: 'Turn left', right: 'Turn right', u_turn: 'Make a U-turn' }[direction];
+        const atTurn = distanceMeters <= 5;
+        const threshold = route.mode === 'cycling' ? 35 : 20;
+        add('turn-' + id + (atTurn ? '-now' : '-ahead'),
+          atTurn ? action + '.' : action + ' in ' + distanceMeters + ' m.', distanceMeters <= threshold);
+      } else if (end && remainingDistanceMeters <= 45) {
+        add('approach', 'Approach the ' + end);
+      } else {
+        add('continue', 'Continue along the marked path.', false);
+      }
+      if (warnings.some(s => progressMeters >= s.start - 20 && progressMeters <= s.start + s.length)) {
+        add('hazard-R005', 'Parked bicycles were reported on the sidewalk and tactile paving along this section.');
+      }
     }
-    return parts.join(' ');
+    return {
+      instruction: cues.map(cue => cue.text).join(' ') || null,
+      voiceCues: cues.filter(cue => cue.announce),
+    };
   };
 }

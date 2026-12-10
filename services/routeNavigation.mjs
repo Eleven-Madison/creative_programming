@@ -47,7 +47,7 @@ export function createRouteNavigation(coordinates, route) {
   return {
     totalDistanceMeters: Math.round(total),
     update(coordinate, previous = null) {
-      if (!isCoordinate(coordinate)) return { ...previous, status: 'waiting_for_location' };
+      if (!isCoordinate(coordinate)) return { ...previous, status: 'waiting_for_location', instruction: null, voiceCues: [] };
       const [x, y] = project(coordinate);
       let nearest;
       for (const segment of segments) {
@@ -86,7 +86,7 @@ export function createRouteNavigation(coordinates, route) {
           distanceMeters: Math.max(0, Math.round(next.at - progress)),
         },
       };
-      return { ...guidance, instruction: instruction(guidance) };
+      return { ...guidance, ...instruction(guidance) };
     },
   };
 }
