@@ -15,7 +15,8 @@ const maxPhotos = 2;
 // Keep each marker below the Android storage row limit, including its photos.
 const maxPhotoCharacters = 1400000;
 
-export default function MarkLocationOverlay({ coordinate, stage, onStageChange, onClose, onSave }) {
+export default function MarkLocationOverlay({ coordinate, stage, onStageChange, onClose, onSave, sharing }) {
+  const [id] = useState(() => 'local-marker-' + Date.now() + '-' + Math.random().toString(36).slice(2));
   const [draft, setDraft] = useState({ name: '', description: '', type: 'steps', photos: [] });
   const [selectedCoordinate, setSelectedCoordinate] = useState(null);
   const [pending, setPending] = useState(false);
@@ -92,10 +93,11 @@ export default function MarkLocationOverlay({ coordinate, stage, onStageChange, 
     setError('');
     Keyboard.dismiss();
     try {
-      await onSave(draft, selectedCoordinate);
+      await onSave(draft, selectedCoordinate, id);
       onClose();
-    } catch {
-      setError('Could not save this marker. Please try again.');
+    } catch (problem) {
+      setError(problem.message.startsWith('Saved on this device.')
+        ? problem.message : 'Could not save this marker. Please try again.');
     } finally {
       busy.current = false;
       setPending(false);
@@ -127,6 +129,7 @@ export default function MarkLocationOverlay({ coordinate, stage, onStageChange, 
                 draft={draft}
                 onChange={updateDraft}
                 pending={pending}
+                sharing={sharing}
                 error={error}
                 onAddPhoto={addPhoto}
                 onRemovePhoto={index => updateDraft({ photos: draft.photos.filter((_, i) => i !== index) })}

@@ -10,17 +10,37 @@ import MarkLocationOverlay, { MarkLocationPin } from '../components/MarkLocation
 import TravelModePicker from '../components/TravelModePicker';
 import { getBarrierTypesForMode } from '../components/travelModes';
 import { getCampusPointMarker } from '../data/campus-points';
-import useCampusLocation, { useNavigationHeading } from '../hooks/useCampusLocation';
 import { connectWatch, subscribeToWatch, testWatch, watchStatus } from '../services/campusWatch';
+import useCampusLocation, { useNavigationHeading } from '../hooks/useCampusLocation';
 import { colors, floatingShadow, radii, sizes, spacing, typography } from '../theme';
 
 const profileIcon = require('../assets/Personalise.png');
 
 export default function HomeScreen({
   renderMap, barriers = [], profile, reviews, onVoicePress, onProfilePress, onRouteRequest,
-  markerSize, markerContrast, wristbandConnected = false, onCollectionPress, collection, localMarkers = [], onSaveMarker,
+  markerSize, markerContrast, onCollectionPress, collection, localMarkers = [], onSaveMarker, shareMarkers,
 }) {
   const wristbandStatus = useSyncExternalStore(subscribeToWatch, watchStatus);
+
+  async function onWristbandPress() {
+    const status = watchStatus();
+    try {
+      if (status === 'connected') {
+        await testWatch();
+        return;
+      }
+      if (status !== 'disconnected') return;
+      await connectWatch();
+      if (watchStatus() !== 'connected') return;
+      Alert.alert('CampusWatch connected', 'Try the left and right vibration patterns before navigating.', [
+        { text: 'Done' },
+        { text: 'Test vibration', onPress: () => testWatch()?.catch(error => Alert.alert('Wristband', error.message)) },
+      ]);
+    } catch (error) {
+      Alert.alert('Wristband', error.message);
+    }
+  }
+
   const [travelMode, setTravelMode] = useState('cycling');
   const [previewId, setPreviewId] = useState(null);
   const sheet = useRef(null);
@@ -30,23 +50,6 @@ export default function HomeScreen({
   const focused = useIsFocused();
   const { coordinate } = useCampusLocation();
   const heading = useNavigationHeading(focused && Boolean(coordinate));
-
-  async function onWristbandPress() {
-    try {
-      if (wristbandStatus === 'connecting') return;
-      if (wristbandStatus === 'connected') {
-        await testWatch();
-        return;
-      }
-      await connectWatch();
-      Alert.alert('CampusWatch connected', 'Try the left and right vibration patterns before navigating.', [
-        { text: 'Done' },
-        { text: 'Test vibration', onPress: () => testWatch()?.catch(error => Alert.alert('Wristband', error.message)) },
-      ]);
-    } catch (error) {
-      Alert.alert('Wristband', error.message);
-    }
-  }
   const closeMarking = useCallback(() => setMarkStage(null), []);
   const visibleBarrierTypes = getBarrierTypesForMode(travelMode);
   const visibleBarriers = barriers.filter(point => point.mapStatus === 'ready').flatMap(point => {
@@ -138,7 +141,7 @@ export default function HomeScreen({
         )}
         <View pointerEvents="box-none" style={styles.mapArea}>
           <FloatingMapToolbar
-            wristbandConnected={wristbandStatus === 'connected'}
+            wristbandStatus={wristbandStatus}
             onWristbandPress={onWristbandPress}
             onCollectionPress={marking ? undefined : onCollectionPress}
             onMarkPress={onSaveMarker && !marking ? startMarking : undefined}
@@ -198,6 +201,7 @@ export default function HomeScreen({
           onStageChange={setMarkStage}
           onClose={closeMarking}
           onSave={onSaveMarker}
+          sharing={shareMarkers}
         />
       )}
     </View>

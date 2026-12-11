@@ -1,9 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { maxCommentLength } from '../services/communityData.mjs';
 
 const storagePrefix = '@ableway/reviews/v1/';
 const empty = [];
-export const maxCommentLength = 500;
 
 function reviewKey({ pointId, id }) {
   return storagePrefix + encodeURIComponent(pointId) + '/' + id;
@@ -23,10 +23,32 @@ function readReview(key, value) {
   return null;
 }
 
-export default function usePointReviews(authorName) {
+export default function usePointReviews(authorName, community, campusPoints) {
   const [byPoint, setByPoint] = useState(() => new Map());
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const sharedPointIds = useMemo(() => new Set([
+    ...campusPoints.map(point => point.id),
+    ...community.markers.map(point => point.id),
+  ]), [campusPoints, community.markers]);
+  const visibleReviews = useMemo(() => {
+    const shared = new Map();
+    for (const review of community.reviews) {
+      if (!shared.has(review.pointId)) {
+        shared.set(review.pointId, new Map((byPoint.get(review.pointId) ?? empty).map(entry => [entry.id, entry])));
+      }
+      shared.get(review.pointId).set(review.id, review);
+    }
+    const grouped = new Map(byPoint);
+    for (const [pointId, entries] of shared) {
+      grouped.set(pointId, [...entries.values()].sort((a, b) => b.createdAt - a.createdAt));
+    }
+    return grouped;
+  }, [byPoint, community.reviews]);
+
+  function canShare(pointId) {
+    return community.enabled && sharedPointIds.has(pointId);
+  }
 
   useEffect(() => {
     let active = true;
@@ -52,21 +74,24 @@ export default function usePointReviews(authorName) {
     return () => { active = false; };
   }, []);
 
-  async function post(pointId, draft) {
+  async function post(pointId, draft, { id, createdAt }) {
     const text = draft.trim();
     const author = authorName.trim();
     if (loading || !pointId || !author || !text || text.length > maxCommentLength) {
       throw new Error('Invalid review');
     }
-    const createdAt = Date.now();
-    const review = { id: createdAt + '-' + Math.random().toString(36).slice(2), pointId, author, text, createdAt };
+    const review = { id, pointId, author, text, createdAt };
+    if (canShare(pointId)) {
+      await community.publish('review', review);
+      return;
+    }
     await AsyncStorage.setItem(reviewKey(review), JSON.stringify(review));
     setByPoint(previous => {
       const next = new Map(previous);
-      next.set(pointId, [review, ...(previous.get(pointId) ?? empty)]);
+      next.set(pointId, [review, ...(previous.get(pointId) ?? empty).filter(entry => entry.id !== id)]);
       return next;
     });
   }
 
-  return { forPoint: pointId => byPoint.get(pointId) ?? empty, post, loading, loadError };
+  return { forPoint: pointId => visibleReviews.get(pointId) ?? empty, canShare, post, loading, loadError };
 }

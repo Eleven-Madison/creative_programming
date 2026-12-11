@@ -7,13 +7,14 @@ import NavigationGuidance from '../components/NavigationGuidance';
 import RouteActionBar from '../components/RouteActionBar';
 import SlideIn from '../components/SlideIn';
 import { useNavigationHeading, useNavigationLocation } from '../hooks/useCampusLocation';
+import useNavigationVoice from '../hooks/useNavigationVoice';
 import useReducedMotion from '../hooks/useReducedMotion';
 import useWatchNavigation from '../hooks/useWatchNavigation';
 import { hasMappedLine, routeModeLabel } from '../services/campusRouteResult.mjs';
 import { createRouteNavigation } from '../services/routeNavigation.mjs';
 import { colors, motion, radii, sizes, spacing, typography } from '../theme';
 
-export default function ActiveNavigationScreen({ route, navigation }) {
+export default function ActiveNavigationScreen({ route, navigation, voicePreferences }) {
   const { destination, result, travelPreference } = route.params ?? {};
   const hasRoute = hasMappedLine(result) && result.distanceMeters > 0;
   const focused = useIsFocused();
@@ -37,6 +38,7 @@ export default function ActiveNavigationScreen({ route, navigation }) {
   const [tracking, setTracking] = useState(null);
   const guidance = coordinate && tracking?.tracker === tracker ? tracking.guidance : null;
   useWatchNavigation(tracker, routeCoordinates, guidance, ending);
+  useNavigationVoice(tracker, navigating, guidance, voicePreferences);
 
   useEffect(() => {
     if (!navigating || !coordinate) return;

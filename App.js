@@ -11,6 +11,8 @@ import useLocalMarkers from './hooks/useLocalMarkers';
 import useProfile from './hooks/useProfile';
 import usePointReviews from './hooks/usePointReviews';
 import useBarrierFeed from './hooks/useBarrierFeed';
+import useCommunityFeed from './hooks/useCommunityFeed';
+import useVoicePreferences from './hooks/useVoicePreferences';
 import { ReducedMotionContext, useSystemReducedMotion } from './hooks/useReducedMotion';
 import ActiveNavigationScreen from './screens/ActiveNavigationScreen';
 import BarrierInfoScreen from './screens/BarrierInfoScreen';
@@ -35,12 +37,8 @@ function MapPreviewScreen() {
 }
 
 const defaultPreferences = {
-  voiceEnabled: true,
-  voiceLanguage: 'en-US',
-  volume: 30,
   markerSize: 'standard',
   markerContrast: 'standard',
-  wristbandConnected: false,
   vibrationStrength: 30,
   vibrationFrequency: 30,
 };
@@ -82,14 +80,20 @@ export default function App() {
 
 function CampusApp() {
   const [preferences, setPreferences] = useState(defaultPreferences);
+  const { voicePreferences, updateVoicePreference } = useVoicePreferences();
   const reduceMotion = useSystemReducedMotion();
   const barrierFeed = useBarrierFeed();
+  const community = useCommunityFeed(barrierFeed.address);
   const collection = useCollection(barrierFeed.points);
-  const localMarkers = useLocalMarkers();
+  const localMarkers = useLocalMarkers(community);
   const userProfile = useProfile();
-  const reviews = usePointReviews(userProfile.profile.name);
+  const reviews = usePointReviews(userProfile.profile.name, community, barrierFeed.points);
 
   function updatePreference(key, value) {
+    if (Object.hasOwn(voicePreferences, key)) {
+      updateVoicePreference(key, value);
+      return;
+    }
     setPreferences((previous) => ({ ...previous, [key]: value }));
   }
 
@@ -119,9 +123,9 @@ function CampusApp() {
                   barriers={barrierFeed.points}
                   localMarkers={localMarkers.points}
                   onSaveMarker={localMarkers.saveMarker}
+                  shareMarkers={community.enabled}
                   markerSize={preferences.markerSize}
                   markerContrast={preferences.markerContrast}
-                  wristbandConnected={preferences.wristbandConnected}
                   collection={collection}
                   profile={userProfile.profile}
                   reviews={reviews}
@@ -159,9 +163,10 @@ function CampusApp() {
             </Stack.Screen>
             <Stack.Screen
               name="ActiveNavigation"
-              component={ActiveNavigationScreen}
               options={{ title: 'Active Navigation', headerShown: false }}
-            />
+            >
+              {props => <ActiveNavigationScreen {...props} voicePreferences={voicePreferences} />}
+            </Stack.Screen>
             <Stack.Screen name="BarrierInfo" options={{ title: 'Barrier Information' }}>
               {({ navigation, route }) => (
                 <BarrierInfoScreen navigation={navigation} route={route} collection={collection}
@@ -171,9 +176,10 @@ function CampusApp() {
             <Stack.Screen name="Settings" options={{ title: 'Settings', headerShown: false }}>
               {({ navigation }) => (
                 <SettingsScreen
-                  preferences={preferences}
+                  preferences={{ ...preferences, ...voicePreferences }}
                   userProfile={userProfile}
                   barrierFeed={barrierFeed}
+                  communityStatus={community.status}
                   onPreferenceChange={updatePreference}
                   onBack={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home')}
                 />

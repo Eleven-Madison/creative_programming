@@ -3,10 +3,20 @@ import { WATCH_SERVICE, WATCH_COMMAND, WATCH_TEST, createWatchNavigation } from 
 // Supply a BleManager from react-native-ble-plx in the app's native build.
 export function createWatchConnection(manager, onDisconnect = () => {}) {
   let watch;
+  let disconnectSubscription;
   let attempt;
   let timer;
   const pending = [];
   let writing = false;
+
+  function clearWatch(device) {
+    if (watch !== device) return;
+    watch = null;
+    pending.length = 0;
+    disconnectSubscription?.remove();
+    disconnectSubscription = undefined;
+    onDisconnect();
+  }
 
   async function send(value) {
     if (!watch) return;
@@ -40,22 +50,16 @@ export function createWatchConnection(manager, onDisconnect = () => {}) {
             await manager.stopDeviceScan();
             if (error) throw error;
             const connected = await manager.connectToDevice(device.id, { timeout: 10000 });
+            let readyWatch;
             try {
-              watch = await connected.discoverAllServicesAndCharacteristics();
+              readyWatch = await connected.discoverAllServicesAndCharacteristics();
             } catch (discoveryError) {
               await connected.cancelConnection().catch(() => {});
               throw discoveryError;
             }
-            const watchId = watch.id;
-            const subscription = manager.onDeviceDisconnected(watchId, () => {
-              if (watch?.id === watchId) {
-                watch = null;
-                pending.length = 0;
-                onDisconnect();
-              }
-              subscription.remove();
-            });
-            resolve(watch);
+            watch = readyWatch;
+            disconnectSubscription = manager.onDeviceDisconnected(readyWatch.id, () => clearWatch(readyWatch));
+            resolve(readyWatch);
           } catch (failure) {
             reject(failure);
           }
@@ -66,6 +70,16 @@ export function createWatchConnection(manager, onDisconnect = () => {}) {
         })).catch(finish);
       }).finally(() => { attempt = null; });
       return attempt;
+    },
+    async disconnect() {
+      const device = watch;
+      if (!device) return;
+      try {
+        await device.cancelConnection();
+      } catch (error) {
+        if (watch === device) throw error;
+      }
+      clearWatch(device);
     },
     test() { return send(WATCH_TEST); },
     startRoute() {

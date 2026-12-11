@@ -81,7 +81,23 @@ App 设置页再点 Connect / refresh，然后回地图打开 H004，查看新�
 请求失败、超时或返回格式不正确，App 自动使用内置数据，并在 Campus data 显示提示。
 点击 Use offline data 可清除连接地址，之后启动不会连接服务器。
 
-此流程用于演示“读取与更新已有点位”，不接收新标记或图片上传。当前 App 新标记仍保存到本机。
+## 同步评论和地点
+
+1. 在 Node-RED 的用户设置文件（通常是 `~/.node-red/settings.js`）里配置以下存储。如果已有 `contextStorage`，只把 `ablewayCommunity` 加进现有配置，再重启 Node-RED。
+
+   ```js
+   contextStorage: {
+     default: { module: 'memory' },
+     ablewayCommunity: { module: 'localfilesystem', config: { flushInterval: 1 } },
+   },
+   ```
+
+2. 导入旁边的 [ableway-community.flow.json](ableway-community.flow.json)，点击 Deploy。两个流程共用同一个 Node-RED 地址。
+3. 更新 App 后，两部手机都在 **Settings → Campus data** 填同一个地址。看到 **Sharing comments and markers with people on this server** 后，一部手机点 **Share marker** 或 **Share comment**，另一部手机数秒后就能看到。共享数据保存在 Node-RED 主机，适用于同一可信网络内的课堂演示。
+
+新标记会共享名称、类型、描述和所选坐标，评论会共享内容和发布者的昵称。已附加的照片和之前保存的个人记录保存在本机。断开后端地址后也可以继续保存个人记录。
+
+更新流程所用的地图范围或点位列表后，运行 `node node-red/generate-community-flow.mjs` 重新生成共享流程文件。
 
 ## 更新初始数据
 

@@ -3,7 +3,14 @@ import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import { SettingsCard } from './SettingControls';
 import { colors, radii, sizes, spacing, typography } from '../theme';
 
-export default function BarrierServerSettings({ feed }) {
+const sharingMessages = {
+  local: 'Comments and markers are saved on this device.',
+  connecting: 'Checking community sync…',
+  connected: 'Sharing comments and markers with people on this server.',
+  unavailable: 'Community sync is unavailable. Check your connection and the Node-RED community flow.',
+};
+
+export default function BarrierServerSettings({ feed, communityStatus }) {
   const [address, setAddress] = useState(feed.address);
   const [error, setError] = useState('');
   useEffect(() => setAddress(feed.address), [feed.address]);
@@ -35,6 +42,7 @@ export default function BarrierServerSettings({ feed }) {
         </Pressable>
       </View>
       <Text accessibilityLiveRegion="polite" style={typography.caption}>{error || feed.message}</Text>
+      <Text accessibilityLiveRegion="polite" style={typography.caption}>{sharingMessages[communityStatus]}</Text>
     </SettingsCard>
   );
 }

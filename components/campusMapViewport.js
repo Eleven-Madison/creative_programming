@@ -108,7 +108,8 @@ export function visibleLabels(labels, toScreen, viewport, markers, zoom, {
   }
   const result = [];
 
-  for (const { text, shortText, kind, priority, anchors } of labels) {
+  for (const [labelIndex, label] of labels.entries()) {
+    const { text, shortText, kind, priority, anchors } = label;
     if (priority < 40 && width < 600 && zoom < 1.5) continue;
     const isRoad = kind === 'road';
     const name = shortText && width < 600 && zoom < 1.9 ? shortText : text;
@@ -133,7 +134,7 @@ export function visibleLabels(labels, toScreen, viewport, markers, zoom, {
         if (box.left < 8 || box.right > width - 8 || box.top < Math.max(isHome ? 82 : 8, topInset + 4) ||
           box.bottom > height - (isHome ? 93 : 20) || occupied.some(other => overlaps(box, other))) continue;
         occupied.push(box);
-        result.push({ name, x, y, angle, fontSize, isRoad, kind, anchor: point });
+        result.push({ labelIndex, name, x, y, angle, fontSize, isRoad, kind, anchor: point });
         placed = true;
         break;
       }

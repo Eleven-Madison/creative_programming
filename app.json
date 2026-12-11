@@ -31,10 +31,10 @@
     },
     "android": {
       "package": "cn.edu.xjtu.ableway",
-      "versionCode": 10,
+      "versionCode": 11,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
-        "foregroundImage": "./assets/icon.png"
+        "foregroundImage": "./assets/android-adaptive-icon.png"
       }
     }
   }

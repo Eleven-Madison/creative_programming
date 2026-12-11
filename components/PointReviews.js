@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { maxCommentLength } from '../hooks/usePointReviews';
+import { maxCommentLength } from '../services/communityData.mjs';
 import { colors, radii, sizes, spacing, typography } from '../theme';
 
 export default function PointReviews({ pointId, reviews, visible = true }) {
@@ -8,9 +8,11 @@ export default function PointReviews({ pointId, reviews, visible = true }) {
   const [posting, setPosting] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const busy = useRef(false);
+  const submission = useRef(null);
   if (!visible) return null;
 
   const comments = reviews.forPoint(pointId);
+  const sharing = reviews.canShare(pointId);
   const canPost = Boolean(draft.trim()) && !posting && !reviews.loading;
 
   async function submit() {
@@ -19,12 +21,17 @@ export default function PointReviews({ pointId, reviews, visible = true }) {
     setPosting(true);
     setFeedback(null);
     try {
-      await reviews.post(pointId, draft);
+      if (!submission.current) {
+        const createdAt = Date.now();
+        submission.current = { id: createdAt + '-' + Math.random().toString(36).slice(2), createdAt };
+      }
+      await reviews.post(pointId, draft, submission.current);
+      submission.current = null;
       Keyboard.dismiss();
       setDraft('');
-      setFeedback({ text: 'Comment posted.' });
+      setFeedback({ text: sharing ? 'Comment shared.' : 'Comment saved on this device.' });
     } catch {
-      setFeedback({ text: 'Could not save your comment. Try again.', error: true });
+      setFeedback({ text: sharing ? 'Could not share your comment. Try again.' : 'Could not save your comment. Try again.', error: true });
     } finally {
       busy.current = false;
       setPosting(false);
@@ -43,14 +50,14 @@ export default function PointReviews({ pointId, reviews, visible = true }) {
         textAlignVertical="top"
         editable={!posting}
         value={draft}
-        onChangeText={value => { setDraft(value); setFeedback(null); }}
+        onChangeText={value => { submission.current = null; setDraft(value); setFeedback(null); }}
         style={styles.input}
       />
       <Pressable accessibilityRole="button"
         disabled={!canPost} accessibilityState={{ disabled: !canPost, busy: posting }}
         onPress={submit}
         style={({ pressed }) => [styles.post, (!canPost || pressed) && styles.muted]}>
-        <Text style={typography.button}>{posting ? 'Posting…' : 'Post comment'}</Text>
+        <Text style={typography.button}>{posting ? 'Posting…' : sharing ? 'Share comment' : 'Save comment on this device'}</Text>
       </Pressable>
       {feedback && (
         <Text accessibilityLiveRegion="polite" style={[typography.caption, feedback.error && styles.error]}>

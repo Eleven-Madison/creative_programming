@@ -182,8 +182,8 @@ export default function GeoJsonMap({
             )}
             <g textAnchor="middle" dominantBaseline="central" fontFamily="system-ui, sans-serif"
               stroke="#fff" strokeWidth={3} strokeLinejoin="round" paintOrder="stroke">
-              {labels.map(({ name, x, y, angle, fontSize, isRoad, kind, anchor }) => (
-                <g key={name} transform={angle ? `rotate(${angle} ${x} ${y})` : undefined}>
+              {labels.map(({ labelIndex, name, x, y, angle, fontSize, isRoad, kind, anchor }) => (
+                <g key={labelIndex} transform={angle ? `rotate(${angle} ${x} ${y})` : undefined}>
                   {kind === 'poi' && <circle cx={anchor.x} cy={anchor.y} r={3.5} fill={mapColors.landmarkDot} strokeWidth={1.5} />}
                   <text
                     x={x}

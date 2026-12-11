@@ -6,6 +6,7 @@ let status = 'disconnected';
 const listeners = new Set();
 
 function setStatus(value) {
+  if (status === value) return;
   status = value;
   for (const listener of listeners) listener();
 }
@@ -36,10 +37,10 @@ async function requestAndroidBluetoothPermissions() {
 }
 
 export async function connectWatch() {
+  if (status !== 'disconnected') return;
   if (!['ios', 'android'].includes(Platform.OS) || !NativeModules.BlePlx) {
     throw new Error('Open an installed Ableway build with Bluetooth support.');
   }
-  if (status === 'connecting' || status === 'connected') return;
 
   setStatus('connecting');
   try {
@@ -48,7 +49,9 @@ export async function connectWatch() {
       const { BleManager, State } = require('react-native-ble-plx');
       const manager = new BleManager();
       connection = {
-        transport: createWatchConnection(manager, () => setStatus('disconnected')),
+        transport: createWatchConnection(manager, () => {
+          if (status !== 'disconnecting') setStatus('disconnected');
+        }),
         check: async () => {
           const state = await manager.state();
           if (state === State.Unsupported) throw new Error('This phone does not support Bluetooth Low Energy.');
@@ -59,9 +62,21 @@ export async function connectWatch() {
     }
     await connection.check();
     await connection.transport.connect();
-    setStatus('connected');
+    if (status === 'connecting') setStatus('connected');
   } catch (error) {
     setStatus('disconnected');
+    throw error;
+  }
+}
+
+export async function disconnectWatch() {
+  if (status !== 'connected') return;
+  setStatus('disconnecting');
+  try {
+    await connection.transport.disconnect();
+    setStatus('disconnected');
+  } catch (error) {
+    setStatus('connected');
     throw error;
   }
 }
