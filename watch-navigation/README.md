@@ -1,37 +1,52 @@
-# 校园导航手表原型
+# CampusWatch wristband
 
-## 功能
+CampusWatch receives navigation cues from Ableway over Bluetooth Low Energy (BLE). The display can show a turn before the wristband vibrates. During navigation, a short press of the lower-left **SW1** button replays the current cue.
 
-手机使用路线和定位判断转向，通过蓝牙把当前提示传给手表。手表显示大号左右箭头。提前显示方向，到转向范围内才振动一次。左转一长、右转两短，到达、障碍、偏航及掉头一次短振，导航中断两长振并清除箭头。导航中短按左下方 SW1 可重播当前提示。连接后、开始路线前可执行左右试振。
-
-## 用电脑烧录并单独验证手表
-
-1. 向卖家索取对应版本的 Arduino 示例和出厂固件恢复方法。先确认实物屏幕驱动、马达有效电平和 SW1 有效电平，分别对应代码中的驱动类、MOTOR_ON、BUTTON_DOWN。当前按引脚表中 ESP32-S3、GDEH0154D67 和 16 MB Flash 写成，默认假设马达高电平、SW1 低电平。
-2. Arduino IDE 的开发板管理器安装 Espressif 的 esp32 3.x。在库管理器安装 GxEPD2，并接受 Adafruit GFX 依赖。打开 CampusWatch 文件夹里的 CampusWatch.ino。
-3. 如卖家给了开发板配置，沿用其 USB、Flash 和分区选项。通用起点为 ESP32S3 Dev Module，设 Flash Size 为 16 MB。用支持数据的 microUSB 线连接手表，选择手表对应的 COM 端口。先点左上角的勾编译。按照卖家对你们这块板的说明进入下载模式，再上传。首刷前保留恢复出厂固件的途径。
-4. 开机应显示 READY。用支持 BLE GATT 的手机调试工具扫描 CampusWatch，连接后找到服务 f2371001-a829-4957-a138-08b177780212 和写入特征 f2371002-a829-4957-a138-08b177780212，选择 Write with response 与十六进制，把下表的字节逐组写入。
-5. 用 SW1 验证重播。左、右分别戴在手腕上测试。发送转向后断开蓝牙，确认旧箭头被清掉并振两长下。保持连接但停止发更新，导航过程中约 8.5 秒后也应显示 NAV PAUSED。
-
-| 十六进制字节 | 预期 |
+| Cue | Vibration |
 | --- | --- |
-| 54 00 00 | 待机时依次体验左右转节奏 |
-| 4E 02 00 | 显示左箭头 |
-| 4E 02 01 | 显示左箭头，长振一下 |
-| 4E 03 01 | 显示右箭头，短振两下 |
-| 4E 06 01 | 路况提醒，短振一下 |
-| 4E 07 01 | 偏航提醒，短振一下 |
-| 4E 05 01 | 到达，短振一下 |
-| 4E 00 00 | 结束导航并显示 READY |
+| Left turn | One long pulse |
+| Right turn | Two short pulses |
+| Arrival, route hazard, off-route alert, or U-turn | One short pulse |
+| Navigation interrupted | Two long pulses, with the previous arrow cleared |
 
-注意上述特征用于近距离原型调试，目前没有加配对鉴权。现场演示一台手表一次连接一部手机。
+## Test with Ableway on Android
 
-## 在 iPhone 上联调
+1. Install `Ableway-CampusWatch-v11.apk`, enable Bluetooth, and turn on the wristband. Its display should show **READY**.
+2. In Ableway, expand the map toolbar and tap the wristband icon. Grant Bluetooth or Nearby Devices access when prompted. Once connected, tap **Test vibration**. You should feel one long pulse, a pause, and two short pulses. Tap the same icon while connected to repeat the test.
+3. On campus, choose a route with a turn and tap **Start navigation**. Allow precise location access and keep Ableway in the foreground. Confirm that the turn arrow appears and the wristband vibrates once as you reach the turn. The app uses a 5 m turn threshold, so GPS accuracy and update timing affect when you feel the cue.
+4. Tap **End navigation** and check that the wristband returns to **READY**. To test an interruption, start another route and turn Bluetooth off while navigating. The wristband should clear the previous arrow and vibrate twice with long pulses.
 
-1. 切到项目分支 `Edith-612/week-12-watch` 后在项目根目录运行 `npm ci`。蓝牙需要 iOS 开发版。用 Windows 可按 [Expo 的 EAS 真机开发版教程](https://docs.expo.dev/tutorial/eas/ios-development-build-for-devices/) 在云端构建，需有 Expo 登录和能签名的 Apple 开发者团队，并在构建前注册这部 iPhone。已有 Mac 和 Xcode 的同学也可以走 [Expo 本地开发版流程](https://docs.expo.dev/develop/development-builds/introduction/)。
-2. iPhone 安装开发版后，电脑与手机连同一网络。在项目目录运行 `npx expo start --dev-client --lan`，用 iPhone 相机扫二维码打开开发版。打开 iPhone 蓝牙并允许 App 使用蓝牙。
-3. 手表开机显示 READY。App 首页展开地图工具栏，点击手表图标。出现 CampusWatch connected 后点击 Test vibration。手腕应先感到一长振，稍停后再感到两短振。返回首页再点手表图标也能重新试振。
-4. 选一条含转弯的校园路线，点 Start navigation。点地图定位按钮并允许精确定位。保持 iPhone 亮屏及 App 在前台。箭头可以先显示，走进转弯点约 5 米内才应该振动。定位采样可能跨过这一范围，请实地记录提示出现的位置。
-5. 点 End navigation，检查手表是否回到 READY。第二趟导航先关闭手机蓝牙，验证手表清除箭头并发出两长振。重新打开蓝牙后，返回首页再次点手表图标连接。
-6. 已核实的路况只有在其关联路段出现在当前路线时才会发给手表。手表显示通用路况提示。本分支从当前主分支开发，现有独立的语音 PR 合入后，手机语音和手表可同时提示。
+Use one phone per wristband during the demo. Close any BLE debugging app holding the connection before connecting in Ableway. The wristband connects directly to the phone over BLE. Wi-Fi is only needed when the phone uses a feature such as Node-RED sharing.
 
-如果显示 Open the iPhone development build with Bluetooth support，请确认打开的是安装好的开发版。如果扫描不到，先退出其他蓝牙调试工具，确认手表仍在运行，再从首页重试。Arduino 端能单独走通第一个表格，便能把固件问题和手机端问题分别定位。
+## Flash the firmware
+
+The firmware targets an ESP32-S3 board with 16 MB flash and a GDEH0154D67 e-paper display. The sketch uses an active-high motor and an active-low SW1 button.
+
+1. In Arduino IDE, install Espressif's `esp32` 3.x board package and the **GxEPD2** library with its **Adafruit GFX** dependency.
+2. Open the sketch. Match the display driver, `MOTOR_ON`, and `BUTTON_DOWN` to the actual hardware, and retain the vendor's factory recovery instructions. [CampusWatch.ino](CampusWatch/CampusWatch.ino)
+3. Select the vendor's board settings, or use **ESP32S3 Dev Module** with **16 MB** flash as a starting point. Connect the wristband with a USB data cable and select its serial port. Compile the sketch, follow the vendor's instructions for download mode, and upload.
+4. Restart the wristband and check for **READY**.
+
+## Test the firmware on its own
+
+Use a BLE debugging app to connect to **CampusWatch** and send the following hexadecimal values using **Write with response**.
+
+- Service UUID `f2371001-a829-4957-a138-08b177780212`
+- Write characteristic UUID `f2371002-a829-4957-a138-08b177780212`
+
+| Hex bytes | Expected result |
+| --- | --- |
+| `54 00 00` | While idle, play the left and right test patterns in sequence |
+| `4E 02 00` | Show the left arrow |
+| `4E 02 01` | Show the left arrow and vibrate once, long |
+| `4E 03 01` | Show the right arrow and vibrate twice, short |
+| `4E 06 01` | Show a route alert and vibrate once, short |
+| `4E 07 01` | Show an off-route alert and vibrate once, short |
+| `4E 05 01` | Show arrival and vibrate once, short |
+| `4E 00 00` | End navigation and show **READY** |
+
+Send a navigation cue, then press **SW1** to test replay. Disconnect during active navigation to test the pause alert. Keeping the BLE connection open without sending updates also triggers **NAV PAUSED** after about 8.5 seconds of active navigation. The prototype's BLE characteristic accepts writes without pairing authentication.
+
+## Build for an iPhone
+
+Testing CampusWatch on an iPhone requires a signed native build with the project's BLE module. Follow Expo's device build guide, install the build on a registered iPhone, and grant Bluetooth access. If using a development build, run `npx expo start --dev-client --lan` from the repository root. The same wristband demo steps apply once Ableway opens. [Expo development builds for iOS devices](https://docs.expo.dev/tutorial/eas/ios-development-build-for-devices/)
