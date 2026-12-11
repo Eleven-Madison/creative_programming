@@ -5,10 +5,12 @@ import { useState } from 'react';
 import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import CampusRouteMap from './components/CampusRouteMap';
-import { campusPoints } from './data/campus-points';
 import { CampusLocationProvider } from './hooks/useCampusLocation';
 import useCollection from './hooks/useCollection';
 import useLocalMarkers from './hooks/useLocalMarkers';
+import useProfile from './hooks/useProfile';
+import usePointReviews from './hooks/usePointReviews';
+import useBarrierFeed from './hooks/useBarrierFeed';
 import { ReducedMotionContext, useSystemReducedMotion } from './hooks/useReducedMotion';
 import ActiveNavigationScreen from './screens/ActiveNavigationScreen';
 import BarrierInfoScreen from './screens/BarrierInfoScreen';
@@ -81,8 +83,11 @@ export default function App() {
 function CampusApp() {
   const [preferences, setPreferences] = useState(defaultPreferences);
   const reduceMotion = useSystemReducedMotion();
-  const collection = useCollection();
+  const barrierFeed = useBarrierFeed();
+  const collection = useCollection(barrierFeed.points);
   const localMarkers = useLocalMarkers();
+  const userProfile = useProfile();
+  const reviews = usePointReviews(userProfile.profile.name);
 
   function updatePreference(key, value) {
     setPreferences((previous) => ({ ...previous, [key]: value }));
@@ -111,14 +116,15 @@ function CampusApp() {
               {({ navigation }) => (
                 <HomeScreen
                   renderMap={renderHomeMap}
-                  barriers={campusPoints}
+                  barriers={barrierFeed.points}
                   localMarkers={localMarkers.points}
                   onSaveMarker={localMarkers.saveMarker}
                   markerSize={preferences.markerSize}
                   markerContrast={preferences.markerContrast}
                   wristbandConnected={preferences.wristbandConnected}
                   collection={collection}
-                  onBarrierDetails={(locationId, barrierType) => navigation.navigate('BarrierInfo', { locationId, barrierType })}
+                  profile={userProfile.profile}
+                  reviews={reviews}
                   onProfilePress={() => navigation.navigate('Settings')}
                   onCollectionPress={() => navigation.navigate('Collection')}
                   onRouteRequest={(trip) => navigation.navigate('NavMap', trip)}
@@ -141,14 +147,16 @@ function CampusApp() {
             </Stack.Screen>
             <Stack.Screen name="CollectionDetail" options={{ headerShown: false }}>
               {({ navigation, route }) => (
-                <CollectionDetailScreen navigation={navigation} route={route} collection={collection} />
+                <CollectionDetailScreen navigation={navigation} route={route} collection={collection}
+                  points={barrierFeed.points} reviews={reviews} />
               )}
             </Stack.Screen>
             <Stack.Screen
               name="NavMap"
-              component={NavMapScreen}
               options={{ title: 'Route Search', headerShown: false }}
-            />
+            >
+              {props => <NavMapScreen {...props} points={barrierFeed.points} />}
+            </Stack.Screen>
             <Stack.Screen
               name="ActiveNavigation"
               component={ActiveNavigationScreen}
@@ -156,13 +164,16 @@ function CampusApp() {
             />
             <Stack.Screen name="BarrierInfo" options={{ title: 'Barrier Information' }}>
               {({ navigation, route }) => (
-                <BarrierInfoScreen navigation={navigation} route={route} collection={collection} localMarkers={localMarkers.points} />
+                <BarrierInfoScreen navigation={navigation} route={route} collection={collection}
+                  localMarkers={localMarkers.points} points={barrierFeed.points} reviews={reviews} />
               )}
             </Stack.Screen>
             <Stack.Screen name="Settings" options={{ title: 'Settings', headerShown: false }}>
               {({ navigation }) => (
                 <SettingsScreen
                   preferences={preferences}
+                  userProfile={userProfile}
+                  barrierFeed={barrierFeed}
                   onPreferenceChange={updatePreference}
                   onBack={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home')}
                 />

@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SettingLevel, SettingsCard } from '../components/SettingControls';
+import ProfileSettings from '../components/ProfileSettings';
+import BarrierServerSettings from '../components/BarrierServerSettings';
 import { mockSettingsProfile } from '../data/mock';
 import { colors, radii, sizes, spacing, typography } from '../theme';
 
-const profileIcon = require('../assets/Personalise.png');
 const voiceLanguages = [
   { value: 'en-US', label: 'English (US)' },
   { value: 'en-GB', label: 'English (UK)' },
@@ -41,7 +42,7 @@ function SettingChoices({ label, options, value, onChange }) {
   );
 }
 
-export default function SettingsScreen({ preferences, onPreferenceChange, onBack }) {
+export default function SettingsScreen({ preferences, onPreferenceChange, onBack, userProfile, barrierFeed }) {
   const [languageOpen, setLanguageOpen] = useState(false);
   const voiceLanguage = voiceLanguages.find(({ value }) => value === preferences.voiceLanguage)
     ?? voiceLanguages[0];
@@ -54,16 +55,13 @@ export default function SettingsScreen({ preferences, onPreferenceChange, onBack
         </Pressable>
         <Text accessibilityRole="header" style={typography.title}>Settings</Text>
       </View>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.profileBlock}>
-          <View style={styles.profile}>
-            <Image accessible={false} source={profileIcon} resizeMode="contain" style={styles.avatar} />
-            <Text style={typography.title}>{mockSettingsProfile.name}</Text>
-          </View>
-          <Text style={styles.greeting}>
-            Good morning, {mockSettingsProfile.name}! Ableway is here to make your day easier.
-          </Text>
-        </View>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        {userProfile.loading ? (
+          <Text accessibilityLiveRegion="polite" style={typography.caption}>Loading profile…</Text>
+        ) : (
+          <ProfileSettings profile={userProfile.profile} onSave={userProfile.saveProfile} />
+        )}
+        <BarrierServerSettings feed={barrierFeed} />
         <SettingsCard>
           <View style={styles.voiceRow}>
             <View style={styles.inlineSetting}>
@@ -164,16 +162,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center', width: '100%', maxWidth: sizes.controlsMaxWidth,
     padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.lg,
   },
-  profile: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingVertical: spacing.sm,
-  },
-  profileBlock: { gap: spacing.xs },
-  greeting: {
-    ...typography.body,
-    color: colors.placeholder,
-    marginLeft: spacing.xl,
-  },
-  avatar: { width: sizes.settingsAvatar, height: sizes.settingsAvatar },
   voiceRow: {
     flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center',
     justifyContent: 'space-between', gap: spacing.sm,

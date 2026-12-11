@@ -11,7 +11,7 @@ const storageKey = '@ableway/collection/v2';
 const legacyStorageKey = '@ableway/demo-collection/v1';
 const knownIds = new Set(campusPoints.map(({ id }) => id));
 
-export default function useCollection() {
+export default function useCollection(points = campusPoints) {
   const [{ entries, undoEntries }, dispatch] = useReducer(collectionReducer, null, () => ({
     entries: initialCollectionEntries(mockCollection), undoEntries: null,
   }));
@@ -64,7 +64,7 @@ export default function useCollection() {
   }
 
   return {
-    items: loading ? [] : buildCollectionItems(entries, campusPoints, mockCollection),
+    items: loading ? [] : buildCollectionItems(entries, points, mockCollection),
     loading,
     error,
     removeItems,

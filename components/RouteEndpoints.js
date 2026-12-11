@@ -6,6 +6,7 @@ import TravelModePicker from './TravelModePicker';
 export default function RouteEndpoints({
   origin, destination, status, canSearch, onBack, onOriginChange, onDestinationChange,
   onOriginFocus, onDestinationFocus, onStatusChange, onSearch, modeNote,
+  onPickOrigin, onPickDestination, onUseCurrentLocation, locating,
 }) {
   const destinationInput = useRef(null);
 
@@ -18,6 +19,7 @@ export default function RouteEndpoints({
         <View style={styles.endpoints}>
           <Endpoint
             label="Start"
+            onPick={onPickOrigin}
             placeholder="Enter a starting point"
             value={origin}
             onChangeText={onOriginChange}
@@ -30,6 +32,7 @@ export default function RouteEndpoints({
           <Endpoint
             inputRef={destinationInput}
             label="Destination"
+            onPick={onPickDestination}
             placeholder="Enter a destination"
             value={destination}
             onChangeText={onDestinationChange}
@@ -39,6 +42,10 @@ export default function RouteEndpoints({
             onSubmitEditing={onSearch}
           />
         </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Use current location as start"
+          disabled={locating} onPress={onUseCurrentLocation} style={styles.currentLocation}>
+          <Text style={typography.button}>{locating ? 'Finding location…' : 'Use my location as start'}</Text>
+        </Pressable>
         <TravelModePicker compact value={status} onChange={onStatusChange} />
         {!!modeNote && <Text style={styles.modeNote}>{modeNote}</Text>}
         <Pressable
@@ -55,7 +62,7 @@ export default function RouteEndpoints({
   );
 }
 
-function Endpoint({ label, dotColor, inputRef, ...inputProps }) {
+function Endpoint({ label, dotColor, inputRef, onPick, ...inputProps }) {
   return (
     <View style={styles.endpoint}>
       <View style={[styles.dot, { backgroundColor: dotColor }]} />
@@ -69,6 +76,11 @@ function Endpoint({ label, dotColor, inputRef, ...inputProps }) {
           style={styles.input}
         />
       </View>
+      <Pressable accessibilityRole="button"
+        accessibilityLabel={'Choose ' + (label === 'Start' ? 'start' : 'destination') + ' on map'}
+        onPress={onPick} style={styles.pick}>
+        <Text style={typography.button}>Map</Text>
+      </Pressable>
     </View>
   );
 }
@@ -98,7 +110,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.photo,
   },
   endpoint: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  endpointCopy: { flex: 1 },
+  endpointCopy: { flex: 1, minWidth: 0 },
+  pick: { minWidth: sizes.touchTarget, minHeight: sizes.touchTarget, alignItems: 'center', justifyContent: 'center' },
+  currentLocation: { minHeight: sizes.touchTarget, justifyContent: 'center', paddingHorizontal: spacing.sm },
   dot: { width: sizes.endpointDot, height: sizes.endpointDot, borderRadius: radii.pill },
   input: {
     ...typography.body,

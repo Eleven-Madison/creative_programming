@@ -1,12 +1,20 @@
 {
   "expo": {
-    "name": "cpd-starter",
-    "slug": "cpd-starter",
+    "name": "Ableway",
+    "slug": "ableway",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "plugins": [
+      "./plugins/withLocalCampusServer",
+      [
+        "react-native-ble-plx",
+        {
+          "bluetoothAlwaysPermission": "Allow $(PRODUCT_NAME) to send campus navigation to your wristband.",
+          "neverForLocation": true
+        }
+      ],
       [
         "expo-location",
         {
@@ -17,19 +25,17 @@
       ]
     ],
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "cn.edu.xjtu.ableway",
+      "buildNumber": "1"
     },
     "android": {
-      "package": "cn.edu.xjtu.cpd",
+      "package": "cn.edu.xjtu.ableway",
+      "versionCode": 10,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/icon.png"
       }
-    },
-    "web": {
-      "favicon": "./assets/favicon.png"
     }
   }
 }

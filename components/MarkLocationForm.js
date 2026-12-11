@@ -36,7 +36,6 @@ export default function MarkLocationForm({
         style={styles.scroll}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
       >
         <TextInput
           accessibilityLabel="Marker name"
@@ -139,10 +138,10 @@ export default function MarkLocationForm({
 const styles = StyleSheet.create({
   form: {
     flex: 1, minHeight: 0, backgroundColor: colors.surface,
-    borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet, overflow: 'hidden',
+    overflow: 'hidden',
   },
   scroll: { flex: 1, minHeight: 0 },
-  content: { padding: spacing.xl, paddingTop: spacing.xl, gap: spacing.xl },
+  content: { padding: spacing.xl, paddingTop: spacing.sm, gap: spacing.xl },
   name: {
     ...typography.body, minHeight: sizes.touchTarget, backgroundColor: colors.selected,
     borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.sm,

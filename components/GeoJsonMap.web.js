@@ -13,6 +13,11 @@ const mapColors = {
   ground: '#f1f3ed',
   green: '#dce7d7',
   greenEdge: '#bccfb9',
+  water: '#B5D9E5',
+  waterEdge: '#86B5C6',
+  parking: '#E7E3D8',
+  parkingEdge: '#B8AE9B',
+  landmarkDot: '#735842',
   building: '#bac9d6',
   buildingEdge: '#627d92',
   road: '#fffcf6',
@@ -60,11 +65,12 @@ function MapButton({ label, onPress, disabled = false, size = sizes.touchTarget,
 export default function GeoJsonMap({
   geojson, style, label = 'Campus map', renderMarkers, markerCoordinates = noMarkers,
   onBackgroundPress, controlsHidden = false, routePoints, topInset = 0, isRouteMap = false,
-  mapOnly = false, onCenterCoordinateChange,
+  mapOnly = false, onCenterCoordinateChange, followLocation = false, heading = null, trackHeading = followLocation,
 }) {
   const hideControls = controlsHidden || mapOnly;
   const map = useMemo(() => prepareGeoJsonMap(geojson), [geojson]);
   const [viewport, setViewport] = useState(emptySize);
+  const [following, setFollowing] = useState(true);
   const { coordinate, message, locating, locate } = useCampusLocation();
   const latestCenter = useRef(null);
   const reportedCenter = useRef(null);
@@ -123,6 +129,11 @@ export default function GeoJsonMap({
     onCenterCoordinateChange(coordinate);
   }, [map, viewport.width, viewport.height, scale, offsetX, offsetY, onCenterCoordinateChange]);
 
+  useLayoutEffect(() => {
+    if (isDragging) setFollowing(false);
+    else if (followLocation && following && coordinate) latestCenter.current?.(coordinate);
+  }, [isDragging, followLocation, following, coordinate, frame.scale, frame.originX, frame.originY]);
+
   function measure({ nativeEvent: { layout: { width, height } } }) {
     setViewport(previous => previous.width === width && previous.height === height ? previous : { width, height });
   }
@@ -155,6 +166,8 @@ export default function GeoJsonMap({
               <MapShapeLayer paths={map.paths.roads} fill="none" stroke={mapColors.roadEdge} strokeWidth={7} />
               <MapShapeLayer paths={map.paths.roads} fill="none" stroke={mapColors.road} strokeWidth={5} />
               <MapShapeLayer paths={map.paths.footways} fill="none" stroke={mapColors.footway} strokeWidth={2.25} />
+              <MapShapeLayer paths={map.paths.parking} fill={mapColors.parking} stroke={mapColors.parkingEdge} strokeWidth={1} />
+              <MapShapeLayer paths={map.paths.water} fill={mapColors.water} stroke={mapColors.waterEdge} strokeWidth={1} />
               <MapShapeLayer paths={map.paths.buildings} fill={mapColors.building} stroke={mapColors.buildingEdge} strokeWidth={1.25} />
             </g>
             {screenRoute.length >= 2 && (
@@ -169,16 +182,17 @@ export default function GeoJsonMap({
             )}
             <g textAnchor="middle" dominantBaseline="central" fontFamily="system-ui, sans-serif"
               stroke="#fff" strokeWidth={3} strokeLinejoin="round" paintOrder="stroke">
-              {labels.map(({ name, x, y, angle, fontSize, isRoad, kind }) => (
-                <text
-                  key={name}
-                  x={x}
-                  y={y}
-                  transform={angle ? `rotate(${angle} ${x} ${y})` : undefined}
-                  fontSize={fontSize}
-                  fontWeight={isRoad ? 550 : 650}
-                  fill={isRoad || kind === 'area' ? mapColors.streetText : mapColors.landmarkText}
-                >{name}</text>
+              {labels.map(({ name, x, y, angle, fontSize, isRoad, kind, anchor }) => (
+                <g key={name} transform={angle ? `rotate(${angle} ${x} ${y})` : undefined}>
+                  {kind === 'poi' && <circle cx={anchor.x} cy={anchor.y} r={3.5} fill={mapColors.landmarkDot} strokeWidth={1.5} />}
+                  <text
+                    x={x}
+                    y={y}
+                    fontSize={fontSize}
+                    fontWeight={isRoad ? 550 : 650}
+                    fill={isRoad || kind === 'area' ? mapColors.streetText : mapColors.landmarkText}
+                  >{name}</text>
+                </g>
               ))}
             </g>
           </svg>
@@ -192,7 +206,7 @@ export default function GeoJsonMap({
           })}
         </View>
       )}
-      <UserLocationMarker point={userPoint} />
+      <UserLocationMarker point={userPoint} heading={heading} trackHeading={trackHeading} />
       {ready && !hideControls && (
         <View style={[styles.controls, !isHome && styles.standardControls, isHome && styles.homeControls, frame.compactControls && styles.compactControls]}>
           <MapButton label="Zoom in" size={controlSize} disabled={!canZoomIn} onPress={zoomIn}>
@@ -201,7 +215,10 @@ export default function GeoJsonMap({
           <MapButton label="Zoom out" size={controlSize} disabled={!canZoomOut} onPress={zoomOut}>
             <Text style={[styles.buttonText, isHome && styles.homeButtonText]}>−</Text>
           </MapButton>
-          <MapButton label="Reset map view" size={controlSize} onPress={reset}>
+          <MapButton label="Reset map view" size={controlSize} onPress={() => {
+            setFollowing(false);
+            reset();
+          }}>
             <svg aria-hidden="true" width={20} height={20}
               viewBox="0 0 24 24" fill="none"
               stroke={colors.text} strokeWidth="1.5" strokeLinecap="round">
@@ -210,10 +227,13 @@ export default function GeoJsonMap({
             </svg>
           </MapButton>
           <UserLocationButton size={controlSize} locating={locating}
-            onPress={() => locate(position => latestCenter.current(position))} />
+            onPress={() => {
+              setFollowing(true);
+              locate(position => latestCenter.current(position));
+            }} />
         </View>
       )}
-      {!hideControls && (
+      {!hideControls && !followLocation && (
         <UserLocationFeedback message={message} style={isHome ? styles.homeFeedback : frame.compactControls && styles.compactFeedback} />
       )}
       {ready && geojson.attribution && (

@@ -1,18 +1,19 @@
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BarrierContent from '../components/BarrierContent';
+import PointReviews from '../components/PointReviews';
 import { campusPoints } from '../data/campus-points';
 import { mockBarriers } from '../data/mock';
 import { colors, sizes, spacing, typography } from '../theme';
 
-export default function BarrierInfoScreen({ navigation, route, collection, localMarkers = [] }) {
+export default function BarrierInfoScreen({ navigation, route, collection, localMarkers = [], points = campusPoints, reviews }) {
   const id = route.params?.locationId;
-  const point = campusPoints.find(point => point.id === id);
+  const point = points.find(point => point.id === id);
   const barrier = point ?? localMarkers.find(marker => marker.id === id) ?? mockBarriers.find(marker => marker.id === id);
 
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         {barrier ? (
           <>
             <BarrierContent
@@ -23,8 +24,7 @@ export default function BarrierInfoScreen({ navigation, route, collection, local
               savingDisabled={collection?.loading}
               collectionError={collection?.error}
             />
-            <Text accessibilityRole="header" style={typography.sectionTitle}>Reviews</Text>
-            <Text style={typography.caption}>No reviews yet.</Text>
+            <PointReviews key={barrier.id} pointId={barrier.id} reviews={reviews} />
           </>
         ) : (
           <>

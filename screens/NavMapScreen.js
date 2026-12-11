@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import CampusRouteMap from '../components/CampusRouteMap';
+import useCampusLocation from '../hooks/useCampusLocation';
+import RouteLocationPicker from '../components/RouteLocationPicker';
 import PlaceSuggestions from '../components/PlaceSuggestions';
 import RouteActionBar from '../components/RouteActionBar';
 import RouteEndpoints from '../components/RouteEndpoints';
+import { campusPoints } from '../data/campus-points';
 import { campusMapLabels } from '../data/campusMapLabels';
 import { createCampusPlaceSuggest } from '../services/campusPlaceSuggest.mjs';
 import { createCampusRouter } from '../services/campusRouting.mjs';
@@ -14,13 +17,17 @@ import { colors, floatingShadow, radii, sizes, spacing, typography } from '../th
 
 const geojson = require('../data/milan_building_area_v2.geojson');
 const api = process.env.EXPO_PUBLIC_ROUTE_API_URL?.trim().replace(/\/+$/, '');
-const calculateLocalRoute = api ? null : createCampusRouter(geojson, campusMapLabels, require('../data/campus-points/campus-points.json'));
 const suggest = createCampusPlaceSuggest(geojson, campusMapLabels);
 
 const networkTimeout = 10000;
 
-export default function NavMapScreen({ route, navigation }) {
+export default function NavMapScreen({ route, navigation, points = campusPoints }) {
+  const calculateLocalRoute = useMemo(() => api ? null : createCampusRouter(geojson, campusMapLabels, points), [points]);
   const { height } = useWindowDimensions();
+  const [originCoordinate, setOriginCoordinate] = useState(route.params?.originCoordinate ?? null);
+  const [picking, setPicking] = useState(null);
+  const [waitingForLocation, setWaitingForLocation] = useState(false);
+  const location = useCampusLocation();
   const [origin, setOrigin] = useState(route.params?.origin === 'Current location' ? '' : route.params?.origin ?? '');
   const [destination, setDestination] = useState(route.params?.destination ?? '');
   const [destinationCoordinate, setDestinationCoordinate] = useState(route.params?.destinationCoordinate ?? null);
@@ -46,8 +53,8 @@ export default function NavMapScreen({ route, navigation }) {
   function setEndpoint(field, value) {
     const isOrigin = field === 'origin';
     // Editing or choosing a suggestion replaces the saved entrance binding.
-    const coordinateChanged = !isOrigin && destinationCoordinate !== null;
-    if (!isOrigin) setDestinationCoordinate(null);
+    const coordinateChanged = (isOrigin ? originCoordinate : destinationCoordinate) !== null;
+    (isOrigin ? setOriginCoordinate : setDestinationCoordinate)(null);
     if ((isOrigin ? origin : destination) === value && !coordinateChanged) return;
     (isOrigin ? setOrigin : setDestination)(value);
     clearResult();
@@ -63,6 +70,32 @@ export default function NavMapScreen({ route, navigation }) {
     setEditing(null);
   }
 
+  function selectCoordinate(field, coordinate, title) {
+    const isOrigin = field === 'origin';
+    (isOrigin ? setOriginCoordinate : setDestinationCoordinate)(coordinate);
+    (isOrigin ? setOrigin : setDestination)(title);
+    clearResult();
+    dismissEditing();
+  }
+
+  function useCurrentLocation() {
+    dismissEditing();
+    clearResult();
+    if (location.coordinate) {
+      selectCoordinate('origin', location.coordinate, 'Current location');
+    } else {
+      setWaitingForLocation(true);
+      location.locate();
+    }
+  }
+
+  useEffect(() => {
+    if (!waitingForLocation || location.locating) return;
+    setWaitingForLocation(false);
+    if (location.coordinate) selectCoordinate('origin', location.coordinate, 'Current location');
+    else setError(location.message || 'Could not get your location. Select a start on the map instead.');
+  }, [waitingForLocation, location.locating, location.coordinate, location.message]);
+
   function changeStatus(value) {
     setEditing(null);
     if (status !== value) {
@@ -73,7 +106,7 @@ export default function NavMapScreen({ route, navigation }) {
 
   async function findRoutes() {
     dismissEditing();
-    const start = origin.trim();
+    const start = routeDestinationValue(origin, originCoordinate);
     const end = routeDestinationValue(destination, destinationCoordinate);
     if (!start || !end) return;
     request.current?.abort();
@@ -165,6 +198,10 @@ export default function NavMapScreen({ route, navigation }) {
               onOriginFocus={() => setEditing('origin')}
               onDestinationFocus={() => setEditing('destination')}
               onStatusChange={changeStatus}
+              onPickOrigin={() => { dismissEditing(); setPicking('origin'); }}
+              onPickDestination={() => { dismissEditing(); setPicking('destination'); }}
+              onUseCurrentLocation={useCurrentLocation}
+              locating={waitingForLocation || location.locating}
             />
             <PlaceSuggestions
               places={suggestions}
@@ -183,6 +220,11 @@ export default function NavMapScreen({ route, navigation }) {
               <Text style={typography.sectionTitle}>{result.distanceMeters} m</Text>
               <Text style={typography.button}>{modeLabel}</Text>
             </View>
+            {Math.max(result.originSnapMeters || 0, result.destinationSnapMeters || 0) > 3 && (
+              <Text style={styles.snapNote}>
+                Route uses mapped paths near your pins: start {result.originSnapMeters} m away, destination {result.destinationSnapMeters} m away.
+              </Text>
+            )}
           </View>
         )}
       </ScrollView>
@@ -197,6 +239,13 @@ export default function NavMapScreen({ route, navigation }) {
           });
         }}
       />
+      {picking && (
+        <RouteLocationPicker field={picking} onClose={() => setPicking(null)}
+          onConfirm={coordinate => {
+            selectCoordinate(picking, coordinate, picking === 'origin' ? 'Selected start' : 'Selected destination');
+            setPicking(null);
+          }} />
+      )}
     </SafeAreaView>
   );
 }
@@ -221,6 +270,7 @@ const styles = StyleSheet.create({
     right: spacing.md,
     marginTop: -spacing.xs,
   },
+  snapNote: { ...typography.caption, marginTop: spacing.sm },
   options: {
     alignSelf: 'center',
     width: '100%',

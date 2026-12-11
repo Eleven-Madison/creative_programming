@@ -1,6 +1,8 @@
 const radians = Math.PI / 180;
 const metersPerDegree = 6371008.8 * radians;
 
+export const watchTurnDistanceMeters = 5;
+
 function isCoordinate(value) {
   return Array.isArray(value) && Number.isFinite(value[0]) && Number.isFinite(value[1])
     && Math.abs(value[0]) <= 180 && Math.abs(value[1]) <= 90;
@@ -71,16 +73,24 @@ export function createRouteNavigation(coordinates) {
       const status = arrived ? 'arrived' : offRouteFixes >= 2 ? 'off_route' : 'en_route';
       const progress = offRouteFixes && previous ? previous.progressMeters ?? nearest.along : nearest.along;
       const next = turns.find(turn => turn.at >= progress - 3);
+      // A GPS update can jump from before a turn to beyond the on-screen prompt.
+      const crossedTurn = previous?.status === 'en_route' && !previous.offRouteFixes &&
+        turns.findLast(turn => turn.at >= previous.progressMeters &&
+          turn.at < progress && progress - turn.at <= watchTurnDistanceMeters);
       return {
         status,
         progressMeters: progress,
         remainingDistanceMeters: arrived ? 0 : Math.round(total - progress),
         distanceFromRouteMeters,
         offRouteFixes,
+        crossedTurn: arrived || offRouteFixes || !crossedTurn ? null : {
+          id: crossedTurn.id,
+          direction: crossedTurn.direction,
+        },
         nextTurn: arrived || offRouteFixes || !next ? null : {
           id: next.id,
           direction: next.direction,
-          distanceMeters: Math.max(0, Math.round(next.at - progress)),
+          distanceMeters: Math.max(0, next.at - progress),
         },
       };
     },

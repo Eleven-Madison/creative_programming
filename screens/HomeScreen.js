@@ -1,29 +1,52 @@
-import { useCallback, useRef, useState } from 'react';
-import { Animated, Keyboard, StyleSheet, View } from 'react-native';
+import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
+import { Alert, BackHandler, Image, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import BarrierMarker from '../components/BarrierMarker';
 import BarrierSheet from '../components/BarrierSheet';
-import IconButton from '../components/IconButton';
 import FloatingMapToolbar from '../components/FloatingMapToolbar';
 import SearchBar from '../components/SearchBar';
 import MarkLocationOverlay, { MarkLocationPin } from '../components/MarkLocationOverlay';
 import TravelModePicker from '../components/TravelModePicker';
 import { getBarrierTypesForMode } from '../components/travelModes';
 import { getCampusPointMarker } from '../data/campus-points';
-import { colors, floatingShadow, sizes, spacing } from '../theme';
+import useCampusLocation, { useNavigationHeading } from '../hooks/useCampusLocation';
+import { connectWatch, subscribeToWatch, testWatch, watchStatus } from '../services/campusWatch';
+import { colors, floatingShadow, radii, sizes, spacing, typography } from '../theme';
 
 const profileIcon = require('../assets/Personalise.png');
 
 export default function HomeScreen({
-  renderMap, barriers = [], onBarrierDetails, onVoicePress, onProfilePress, onRouteRequest,
+  renderMap, barriers = [], profile, reviews, onVoicePress, onProfilePress, onRouteRequest,
   markerSize, markerContrast, wristbandConnected = false, onCollectionPress, collection, localMarkers = [], onSaveMarker,
 }) {
+  const wristbandStatus = useSyncExternalStore(subscribeToWatch, watchStatus);
   const [travelMode, setTravelMode] = useState('cycling');
-  const [preview, setPreview] = useState(null);
+  const [previewId, setPreviewId] = useState(null);
   const sheet = useRef(null);
   const [markStage, setMarkStage] = useState(null);
   const [centerCoordinate, setCenterCoordinate] = useState(null);
   const marking = markStage !== null;
+  const focused = useIsFocused();
+  const { coordinate } = useCampusLocation();
+  const heading = useNavigationHeading(focused && Boolean(coordinate));
+
+  async function onWristbandPress() {
+    try {
+      if (wristbandStatus === 'connecting') return;
+      if (wristbandStatus === 'connected') {
+        await testWatch();
+        return;
+      }
+      await connectWatch();
+      Alert.alert('CampusWatch connected', 'Try the left and right vibration patterns before navigating.', [
+        { text: 'Done' },
+        { text: 'Test vibration', onPress: () => testWatch()?.catch(error => Alert.alert('Wristband', error.message)) },
+      ]);
+    } catch (error) {
+      Alert.alert('Wristband', error.message);
+    }
+  }
   const closeMarking = useCallback(() => setMarkStage(null), []);
   const visibleBarrierTypes = getBarrierTypesForMode(travelMode);
   const visibleBarriers = barriers.filter(point => point.mapStatus === 'ready').flatMap(point => {
@@ -31,22 +54,30 @@ export default function HomeScreen({
     return barrierType ? [{ ...point, barrierType }] : [];
   });
   const mapBarriers = [...visibleBarriers, ...localMarkers];
-  const selectedBarrier = mapBarriers.find(({ id }) => id === preview?.id);
-  const sheetLift = selectedBarrier ? preview.lift : null;
-  const sheetHeight = selectedBarrier ? preview.height : 0;
+  const selectedBarrier = mapBarriers.find(({ id }) => id === previewId);
+  const selectedId = selectedBarrier?.id;
+
+  useFocusEffect(useCallback(() => {
+    if (!selectedId) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      sheet.current?.close();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [selectedId]));
 
   function startMarking() {
     Keyboard.dismiss();
-    setPreview(null);
+    setPreviewId(null);
     setCenterCoordinate(null);
     setMarkStage('position');
   }
 
   function selectBarrier(id) {
-    if (preview?.id === id) {
+    if (previewId === id) {
       sheet.current?.close();
     } else {
-      setPreview({ id, height: 0, lift: new Animated.Value(0) });
+      setPreviewId(id);
     }
   }
 
@@ -79,6 +110,8 @@ export default function HomeScreen({
       <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
         {renderMap({
           renderMarkers,
+          heading,
+          trackHeading: true,
           markerCoordinates: mapBarriers.map(({ mapCoordinate }) => mapCoordinate),
           onBackgroundPress: () => {
             Keyboard.dismiss();
@@ -105,7 +138,8 @@ export default function HomeScreen({
         )}
         <View pointerEvents="box-none" style={styles.mapArea}>
           <FloatingMapToolbar
-            wristbandConnected={wristbandConnected}
+            wristbandConnected={wristbandStatus === 'connected'}
+            onWristbandPress={onWristbandPress}
             onCollectionPress={marking ? undefined : onCollectionPress}
             onMarkPress={onSaveMarker && !marking ? startMarking : undefined}
             marking={marking}
@@ -121,48 +155,51 @@ export default function HomeScreen({
           >
             <View pointerEvents="box-none" style={styles.toolbar}>
               <TravelModePicker value={travelMode} onChange={setTravelMode} />
-              <IconButton
-                icon={profileIcon}
-                iconSize={sizes.profileIcon}
-                label="Personalization settings"
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Personalization settings"
+                accessibilityHint={profile.name}
                 onPress={onProfilePress}
-                style={styles.profile}
-              />
+                style={({ pressed }) => [styles.profileButton, pressed && styles.profilePressed]}
+              >
+                <View style={styles.profile}>
+                  <Image accessible={false}
+                    source={profile.avatarUri ? { uri: profile.avatarUri } : profileIcon}
+                    resizeMode={profile.avatarUri ? 'cover' : 'contain'}
+                    style={profile.avatarUri ? styles.avatar : styles.defaultAvatar} />
+                </View>
+                <Text numberOfLines={2} style={styles.username}>{profile.name}</Text>
+              </Pressable>
             </View>
           </View>
           )}
-          {selectedBarrier && (
-            <View pointerEvents="box-none" style={styles.sheetLayer}>
-              <BarrierSheet
-                key={selectedBarrier.id}
-                ref={sheet}
-                barrier={selectedBarrier}
-                saved={collection?.isSaved(selectedBarrier.id) ?? false}
-                onToggleSaved={collection && !localMarkers.includes(selectedBarrier) ? () => collection.toggleItem(selectedBarrier) : undefined}
-                savingDisabled={collection?.loading}
-                collectionError={collection?.error}
-                height={sheetHeight}
-                lift={sheetLift}
-                onHeightChange={(height) => setPreview((current) => (
-                  current?.lift === sheetLift && current.height !== height ? { ...current, height } : current
-                ))}
-                onClose={() => setPreview((current) => current?.lift === sheetLift ? null : current)}
-                onDetails={() => onBarrierDetails(selectedBarrier.id, selectedBarrier.barrierType)}
-              />
-            </View>
-          )}
         </View>
-        {marking && (
-          <MarkLocationOverlay
-            coordinate={centerCoordinate}
-            stage={markStage}
-            onStageChange={setMarkStage}
-            onClose={closeMarking}
-            onSave={onSaveMarker}
-          />
-        )}
         </View>
       </SafeAreaView>
+      {selectedBarrier && (
+        <View pointerEvents="box-none" style={styles.sheetLayer}>
+          <BarrierSheet
+            key={selectedId}
+            ref={sheet}
+            barrier={selectedBarrier}
+            reviews={reviews}
+            saved={collection?.isSaved(selectedId) ?? false}
+            onToggleSaved={collection && !localMarkers.includes(selectedBarrier) ? () => collection.toggleItem(selectedBarrier) : undefined}
+            savingDisabled={collection?.loading}
+            collectionError={collection?.error}
+            onClose={() => setPreviewId(current => current === selectedId ? null : current)}
+          />
+        </View>
+      )}
+      {marking && (
+        <MarkLocationOverlay
+          coordinate={centerCoordinate}
+          stage={markStage}
+          onStageChange={setMarkStage}
+          onClose={closeMarking}
+          onSave={onSaveMarker}
+        />
+      )}
     </View>
   );
 }
@@ -184,16 +221,24 @@ const styles = StyleSheet.create({
   inset: { paddingHorizontal: spacing.lg },
   toolbarArea: { marginTop: 'auto', marginBottom: spacing.xl },
   sheetLayer: {
-    ...StyleSheet.absoluteFillObject,
-    justifyContent: 'flex-end',
-    overflow: 'hidden',
+    ...StyleSheet.absoluteFill,
     zIndex: 2,
   },
-  toolbar: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  toolbar: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  profileButton: { width: 80, alignItems: 'center', gap: spacing.xs },
+  profilePressed: { opacity: 0.65 },
+  avatar: { width: '100%', height: '100%', borderRadius: sizes.bottomControl / 2 },
+  defaultAvatar: { width: sizes.profileIcon, height: sizes.profileIcon },
+  username: {
+    ...typography.caption, color: colors.text, fontWeight: '600', textAlign: 'center',
+    maxWidth: '100%', paddingHorizontal: spacing.sm, paddingVertical: 2,
+    backgroundColor: colors.surface, borderRadius: radii.control,
+  },
   profile: {
     ...floatingShadow,
     width: sizes.bottomControl,
     height: sizes.bottomControl,
+    alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill,
     backgroundColor: colors.accent,
   },
 });

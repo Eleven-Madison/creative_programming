@@ -92,7 +92,7 @@ export default function CollectionLocationMap({ point }) {
 }
 
 const styles = StyleSheet.create({
-  map: { ...StyleSheet.absoluteFillObject, backgroundColor: palette.ground, overflow: 'hidden', borderRadius: radii.photo },
+  map: { ...StyleSheet.absoluteFill, backgroundColor: palette.ground, overflow: 'hidden', borderRadius: radii.photo },
   attributionArea: { position: 'absolute', right: 0, bottom: 0, maxWidth: '100%', paddingHorizontal: spacing.xs, paddingVertical: 2, backgroundColor: 'rgba(255,255,255,0.88)' },
   attribution: { fontSize: 9, lineHeight: 13, color: colors.placeholder },
   message: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: spacing.xl, padding: spacing.sm, borderRadius: radii.photo, backgroundColor: colors.surface },

@@ -14,16 +14,18 @@ function collectShapes(geometry, properties, shapes, label) {
   }
   if (!Array.isArray(coordinates)) return;
 
-  const { building, 'building:part': buildingPart, highway, area, leisure } = properties;
+  const { building, 'building:part': buildingPart, highway, area, leisure, natural, amenity } = properties;
   if (type === 'Polygon' || type === 'MultiPolygon') {
     const isBuilding = (building && building !== 'no') || (buildingPart && buildingPart !== 'no');
     const isGreenSpace = leisure === 'park' || leisure === 'pitch';
     const isPlaza = footways.has(highway) && area === 'yes';
-    if (!isBuilding && !isGreenSpace && !isPlaza) return;
+    const isWater = natural === 'water' || amenity === 'fountain';
+    const isParking = amenity === 'parking';
+    if (!isBuilding && !isGreenSpace && !isPlaza && !isWater && !isParking && !label) return;
     for (const rings of type === 'Polygon' ? [coordinates] : coordinates) {
       if (!Array.isArray(rings)) continue;
       const lines = rings.filter(ring => Array.isArray(ring) && ring.length >= 4 && ring.every(isPosition));
-      if (lines.length) shapes.push({ layer: isBuilding ? 'buildings' : 'areas', lines, closed: true, label });
+      if (lines.length) shapes.push({ layer: isBuilding ? 'buildings' : isWater ? 'water' : isParking ? 'parking' : 'areas', lines, closed: true, label });
     }
   } else if (highway && area !== 'yes' && (type === 'LineString' || type === 'MultiLineString')) {
     const lines = (type === 'LineString' ? [coordinates] : coordinates)
@@ -87,12 +89,17 @@ export function prepareGeoJsonMap(geojson) {
   const features = geojson?.type === 'FeatureCollection'
     ? geojson.features : geojson?.type === 'Feature' ? [geojson] : [];
   const shapes = [];
+  const pointLabels = [];
   for (const feature of features ?? []) {
     const properties = feature?.properties ?? {};
     const label = campusMapLabels[feature?.id ?? properties['@id']];
     const englishName = properties['name:en'];
     const namedLabel = label && { ...label, text: englishName || label.text };
-    collectShapes(feature?.geometry, properties, shapes, namedLabel);
+    const geometry = feature?.geometry;
+    if (namedLabel && geometry?.type === 'Point' && isPosition(geometry.coordinates)) {
+      pointLabels.push({ ...namedLabel, coordinate: geometry.coordinates });
+    }
+    collectShapes(geometry, properties, shapes, namedLabel);
   }
   if (!shapes.length) return null;
 
@@ -115,8 +122,11 @@ export function prepareGeoJsonMap(geojson) {
     width: 2 * Math.max(Math.abs(northwest.x), Math.abs(southeast.x), focusSize.width / 2),
     height: 2 * Math.max(Math.abs(northwest.y), Math.abs(southeast.y), focusSize.height / 2),
   };
-  const paths = { areas: [], roads: [], footways: [], buildings: [] };
-  const labels = [];
+  const paths = { areas: [], roads: [], footways: [], buildings: [], water: [], parking: [] };
+  const labels = pointLabels.map(({ coordinate, ...label }) => ({
+    ...label,
+    anchors: [{ ...project(label.anchor ?? coordinate), angle: 0 }],
+  }));
   for (const { layer, lines, closed, label } of shapes) {
     const projected = lines.map(line => line.map(project));
     const path = projected.map(line => {

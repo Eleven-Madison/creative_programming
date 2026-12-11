@@ -3,7 +3,9 @@ import { useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { BackHandler, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { CollectionBackIcon, CollectionIconButton } from './CollectionControls';
+import ExpandableMapSheet from './ExpandableMapSheet';
 import MarkLocationForm from './MarkLocationForm';
 import { colors, floatingShadow, markLocationTheme, radii, sizes, spacing, typography } from '../theme';
 import { isMappedCollectionPoint } from '../services/collectionDestination.mjs';
@@ -100,59 +102,73 @@ export default function MarkLocationOverlay({ coordinate, stage, onStageChange, 
     }
   }
 
-  return (
-    <View pointerEvents="box-none" style={styles.overlay}>
-      <View pointerEvents="box-none" style={styles.headerInset}>
-      <View style={styles.header}>
-        <CollectionIconButton label="Back" onPress={back} disabled={pending}>
-          <CollectionBackIcon />
-        </CollectionIconButton>
-        <Text accessibilityRole="header" style={styles.heading}>
-          {editing ? 'Marker details' : 'Set marker location'}
-        </Text>
-      </View>
-      </View>
-      {editing ? (
-        <KeyboardAvoidingView
-          pointerEvents="box-none"
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.detailsLayer}
-        >
-          <View pointerEvents="box-none" style={styles.sheet}>
-            <View pointerEvents="none" style={styles.handle} />
-            <MarkLocationForm
-              draft={draft}
-              onChange={updateDraft}
-              pending={pending}
-              error={error}
-              onAddPhoto={addPhoto}
-              onRemovePhoto={index => updateDraft({ photos: draft.photos.filter((_, i) => i !== index) })}
-              onCancel={() => { if (!busy.current) { Keyboard.dismiss(); onClose(); } }}
-              onSubmit={submit}
-            />
-          </View>
-        </KeyboardAvoidingView>
-      ) : (
-        <View style={styles.footer}>
-          <Text accessibilityLiveRegion="polite" style={styles.hint}>
-            {coordinate && !insideMap ? 'Move the pin inside the campus map' : 'Drag the map to move the pin'}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Confirm marker location"
-            accessibilityState={{ disabled: !insideMap }}
-            disabled={!insideMap}
-            onPress={() => {
-              setSelectedCoordinate(coordinate);
-              onStageChange('details');
-            }}
-            style={({ pressed }) => [styles.confirm, (!insideMap || pressed) && styles.muted]}
+  if (editing) {
+    return (
+      <KeyboardAvoidingView
+        pointerEvents="box-none"
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.overlay}
+      >
+        <View pointerEvents="box-none" style={styles.keyboardContent}>
+          <ExpandableMapSheet
+            collapsedRatio={0.68}
+            handleLabel="marker form"
+            header={(
+              <View style={styles.formHeader}>
+                <CollectionIconButton label="Change marker location" onPress={back} disabled={pending}>
+                  <CollectionBackIcon />
+                </CollectionIconButton>
+                <Text accessibilityRole="header" style={styles.heading}>Marker details</Text>
+              </View>
+            )}
           >
-            <Text style={typography.body}>Confirm</Text>
-          </Pressable>
+            {() => (
+              <MarkLocationForm
+                draft={draft}
+                onChange={updateDraft}
+                pending={pending}
+                error={error}
+                onAddPhoto={addPhoto}
+                onRemovePhoto={index => updateDraft({ photos: draft.photos.filter((_, i) => i !== index) })}
+                onCancel={() => { if (!busy.current) { Keyboard.dismiss(); onClose(); } }}
+                onSubmit={submit}
+              />
+            )}
+          </ExpandableMapSheet>
         </View>
-      )}
-    </View>
+      </KeyboardAvoidingView>
+    );
+  }
+
+  return (
+    <SafeAreaView pointerEvents="box-none" style={[styles.overlay, styles.position]}>
+      <View pointerEvents="box-none" style={styles.headerInset}>
+        <View style={styles.header}>
+          <CollectionIconButton label="Back" onPress={back}>
+            <CollectionBackIcon />
+          </CollectionIconButton>
+          <Text accessibilityRole="header" style={styles.heading}>Set marker location</Text>
+        </View>
+      </View>
+      <View style={styles.footer}>
+        <Text accessibilityLiveRegion="polite" style={styles.hint}>
+          {coordinate && !insideMap ? 'Move the pin inside the campus map' : 'Drag the map to move the pin'}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Confirm marker location"
+          accessibilityState={{ disabled: !insideMap }}
+          disabled={!insideMap}
+          onPress={() => {
+            setSelectedCoordinate(coordinate);
+            onStageChange('details');
+          }}
+          style={({ pressed }) => [styles.confirm, (!insideMap || pressed) && styles.muted]}
+        >
+          <Text style={typography.body}>Confirm</Text>
+        </Pressable>
+      </View>
+    </SafeAreaView>
   );
 }
 
@@ -169,7 +185,10 @@ export function MarkLocationPin() {
 }
 
 const styles = StyleSheet.create({
-  overlay: { ...StyleSheet.absoluteFillObject, zIndex: 3, alignItems: 'center' },
+  overlay: { ...StyleSheet.absoluteFill, zIndex: 3 },
+  position: { alignItems: 'center', paddingTop: spacing.xl },
+  keyboardContent: { flex: 1 },
+  formHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md },
   headerInset: { width: '100%', paddingHorizontal: spacing.lg, alignItems: 'center' },
   header: {
     ...floatingShadow, width: '100%', maxWidth: sizes.controlsMaxWidth,
@@ -189,10 +208,4 @@ const styles = StyleSheet.create({
     backgroundColor: markLocationTheme.action, borderRadius: radii.pill,
   },
   muted: { opacity: 0.5 },
-  detailsLayer: { flex: 1, width: '100%', maxWidth: sizes.controlsMaxWidth, justifyContent: 'flex-end' },
-  sheet: { height: '68%', minHeight: 180 },
-  handle: {
-    alignSelf: 'center', width: sizes.sheetHandleWidth, height: sizes.sheetHandleHeight,
-    marginBottom: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.sheetHandle,
-  },
 });

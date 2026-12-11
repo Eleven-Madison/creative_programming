@@ -1,0 +1,8 @@
+node_modules/
+.expo/
+.web/
+*.log
+.DS_Store
+/android/
+/*.apk
+/data/campus-points/photos/
