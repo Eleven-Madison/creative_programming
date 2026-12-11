@@ -46,16 +46,85 @@ export function createCampusRouter(map, campusMapLabels, records = []) {
     }
   }
 
-  function snap(point) {
-    let closest, distance = Infinity;
-    for (const node of nodes.values()) {
-      const candidate = meters(point, node.point);
-      if (candidate < distance) [closest, distance] = [node, candidate];
+  // Match the closest point along a path, including the middle of long OSM segments.
+  const segments = [];
+  const seenSegments = new Set();
+  for (const a of nodes.values()) {
+    for (const edge of a.edges) {
+      const b = edge.to;
+      const id = [key(a.point), key(b.point)].sort().join('|');
+      if (seenSegments.has(id)) continue;
+      seenSegments.add(id);
+      const forward = a.edges.find(candidate => candidate.to === b);
+      const reverse = b.edges.find(candidate => candidate.to === a);
+      segments.push({ id, a, b, forward, reverse });
     }
-    return distance <= 35 ? { node: closest, distance } : null;
   }
 
-  function route(from, to, mode) {
+  function allowed(edge, from, mode) {
+    return edge && !(mode === 'avoid-known-steps' && edge.steps)
+      && Number.isFinite(factorFor(mode, from.point, edge.to.point, edge.properties));
+  }
+
+  function snap(point, mode) {
+    if (!inMap(point)) return null;
+    let nearest = null;
+    const xScale = 111195 * Math.cos(point[1] * radians);
+    const yScale = 111195;
+    for (const segment of segments) {
+      const { a, b, forward, reverse } = segment;
+      if (!allowed(forward, a, mode) && !allowed(reverse, b, mode)) continue;
+      const ax = (a.point[0] - point[0]) * xScale;
+      const ay = (a.point[1] - point[1]) * yScale;
+      const dx = (b.point[0] - a.point[0]) * xScale;
+      const dy = (b.point[1] - a.point[1]) * yScale;
+      const fraction = Math.min(1, Math.max(0, -(ax * dx + ay * dy) / (dx * dx + dy * dy)));
+      const projected = [
+        a.point[0] + fraction * (b.point[0] - a.point[0]),
+        a.point[1] + fraction * (b.point[1] - a.point[1]),
+      ];
+      const distance = meters(point, projected);
+      if (distance > 35 || (nearest && distance >= nearest.distance)) continue;
+      const atEnd = fraction < 1e-8 ? a : fraction > 1 - 1e-8 ? b : null;
+      nearest = { node: atEnd, point: projected, fraction, segment, distance };
+    }
+    return nearest;
+  }
+
+  function connectPins(matches) {
+    const extra = new Map();
+    const cuts = new Map();
+    for (const match of matches) {
+      if (match.node) continue;
+      const { segment, fraction, point } = match;
+      if (!cuts.has(segment)) cuts.set(segment, []);
+      const onSegment = cuts.get(segment);
+      let cut = onSegment.find(candidate => Math.abs(candidate.fraction - fraction) < 1e-9);
+      if (!cut) {
+        cut = { fraction, node: { point, edges: [] } };
+        onSegment.push(cut);
+      }
+      match.node = cut.node;
+    }
+    function link(from, to, original, policyFrom, policyTo) {
+      if (!original) return;
+      if (!extra.has(from)) extra.set(from, []);
+      extra.get(from).push({ ...original, to, distance: meters(from.point, to.point), policyFrom, policyTo });
+    }
+    for (const [segment, inside] of cuts) {
+      const { a, b, forward, reverse } = segment;
+      const chain = [{ fraction: 0, node: a }, ...inside, { fraction: 1, node: b }]
+        .sort((one, two) => one.fraction - two.fraction);
+      for (let index = 1; index < chain.length; index++) {
+        const from = chain[index - 1].node, to = chain[index].node;
+        link(from, to, forward, a.point, b.point);
+        link(to, from, reverse, b.point, a.point);
+      }
+    }
+    return extra;
+  }
+
+  function route(from, to, mode, extra) {
     const costs = new Map([[from, 0]]);
     const previous = new Map();
     const pending = new Set([from]);
@@ -72,8 +141,8 @@ export function createCampusRouter(map, campusMapLabels, records = []) {
         return { points, distance, cost: costs.get(current) };
       }
       pending.delete(current);
-      for (const { to, distance, steps, properties } of current.edges) {
-        const factor = factorFor(mode, current.point, to.point, properties);
+      for (const { to, distance, steps, properties, policyFrom, policyTo } of [...current.edges, ...(extra.get(current) ?? [])]) {
+        const factor = factorFor(mode, policyFrom ?? current.point, policyTo ?? to.point, properties);
         const cost = costs.get(current) + distance * factor;
         if ((mode === 'avoid-known-steps' && steps) || cost >= (costs.get(to) ?? Infinity)) continue;
         costs.set(to, cost);
@@ -110,9 +179,9 @@ export function createCampusRouter(map, campusMapLabels, records = []) {
     return lon >= west && lon <= east && lat >= south && lat <= north;
   }
 
-  function resolve(value) {
+  function resolve(value, mode) {
     const point = coordinate(value);
-    if (point) return { match: snap(point) };
+    if (point) return { match: snap(point, mode) };
     const input = normalize(value);
     if (!input) return {};
     const candidates = searchIndex.get(input) ?? [];
@@ -133,7 +202,7 @@ export function createCampusRouter(map, campusMapLabels, records = []) {
     // Use the nearby mapped road at the building boundary until entrances are surveyed.
     let match;
     for (const boundary of points) {
-      const candidate = snap(boundary);
+      const candidate = snap(boundary, mode);
       if (candidate && (!match || candidate.distance < match.distance)) match = candidate;
     }
     return { match };
@@ -154,7 +223,7 @@ export function createCampusRouter(map, campusMapLabels, records = []) {
           status: gate.access?.[mode] ?? 'passable',
         })).filter(option => option.status !== 'blocked');
       }
-      const resolved = resolve(value).match;
+      const resolved = resolve(value, mode).match;
       const profile = campusTravelProfiles[mode];
       if (!profile) return resolved ? [resolved] : [];
       const feature = (searchIndex.get(normalize(value)) ?? []).find(item => item.properties?.building);
@@ -170,7 +239,7 @@ export function createCampusRouter(map, campusMapLabels, records = []) {
       for (const entrance of entrances) {
         const status = entrance.passability[profile.field];
         if (entrance.kind === 'closed_entrance' || status === 'blocked') continue;
-        const match = snap(entrance.mapCoordinate);
+        const match = snap(entrance.mapCoordinate, mode);
         if (!match) continue;
         options.push({ ...match, entrance: entrance.id, status });
       }
@@ -183,14 +252,16 @@ export function createCampusRouter(map, campusMapLabels, records = []) {
     const starts = endpointOptions(origin);
     const ends = endpointOptions(destination);
     if (!starts.length || !ends.length) {
-      return { status: 422, data: { error: 'Could not match an available approach to both places.' } };
+      const missing = !starts.length ? 'start' : 'destination';
+      return { status: 422, data: { error: 'Could not connect the ' + missing + ' to a usable mapped path within 35 m. Move its pin closer to a path or choose another travel mode.' } };
     }
+    const extra = connectPins([...starts, ...ends]);
     let result, from, to;
     let bestScore = Infinity;
     const penalty = match => match.status === 'difficult' ? 100 : match.status === 'unknown' ? 150 : 0;
     for (const start of starts) {
       for (const end of ends) {
-        const candidate = route(start.node, end.node, mode);
+        const candidate = route(start.node, end.node, mode, extra);
         if (!candidate) continue;
         const score = candidate.cost + start.distance + end.distance + penalty(start) + penalty(end);
         if (score < bestScore) {

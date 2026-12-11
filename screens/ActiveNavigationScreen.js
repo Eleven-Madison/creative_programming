@@ -1,3 +1,4 @@
+import { useIsFocused } from '@react-navigation/native';
 import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -5,16 +6,18 @@ import CampusRouteMap from '../components/CampusRouteMap';
 import NavigationGuidance from '../components/NavigationGuidance';
 import RouteActionBar from '../components/RouteActionBar';
 import SlideIn from '../components/SlideIn';
-import useCampusLocation from '../hooks/useCampusLocation';
+import { useNavigationHeading, useNavigationLocation } from '../hooks/useCampusLocation';
+import useNavigationVoice from '../hooks/useNavigationVoice';
 import useReducedMotion from '../hooks/useReducedMotion';
+import useWatchNavigation from '../hooks/useWatchNavigation';
 import { hasMappedLine, routeModeLabel } from '../services/campusRouteResult.mjs';
 import { createRouteNavigation } from '../services/routeNavigation.mjs';
 import { colors, motion, radii, sizes, spacing, typography } from '../theme';
 
-export default function ActiveNavigationScreen({ route, navigation }) {
+export default function ActiveNavigationScreen({ route, navigation, voicePreferences }) {
   const { destination, result, travelPreference } = route.params ?? {};
   const hasRoute = hasMappedLine(result) && result.distanceMeters > 0;
-  const { coordinate, locating, message } = useCampusLocation();
+  const focused = useIsFocused();
   const reduceMotion = useReducedMotion();
   const [ending, setEnding] = useState(false);
   const [controlsHeight, setControlsHeight] = useState(0);
@@ -29,16 +32,22 @@ export default function ActiveNavigationScreen({ route, navigation }) {
       throw error;
     }
   }, [routeCoordinates]);
+  const navigating = focused && Boolean(tracker) && !ending;
+  const { coordinate, locating, message } = useNavigationLocation(navigating);
+  const heading = useNavigationHeading(navigating && Boolean(coordinate));
   const [tracking, setTracking] = useState(null);
+  const guidance = coordinate && tracking?.tracker === tracker ? tracking.guidance : null;
+  useWatchNavigation(tracker, routeCoordinates, guidance, ending);
+  useNavigationVoice(tracker, navigating, guidance, voicePreferences);
 
   useEffect(() => {
-    if (!tracker || ending || !coordinate) return;
+    if (!navigating || !coordinate) return;
     setTracking(previous => {
       if (previous?.tracker === tracker && previous.coordinate === coordinate) return previous;
       const last = previous?.tracker === tracker ? previous.guidance : null;
       return { tracker, coordinate, guidance: tracker.update(coordinate, last) };
     });
-  }, [coordinate, ending, tracker]);
+  }, [coordinate, navigating, tracker]);
 
   useEffect(() => {
     function finishExit() {
@@ -66,7 +75,7 @@ export default function ActiveNavigationScreen({ route, navigation }) {
     return () => animation.stop();
   }, [ending, navigation, progress, reduceMotion]);
 
-  if (!hasRoute) {
+  if (!tracker) {
     return (
       <SafeAreaView style={styles.screen}>
         <View style={styles.empty}>
@@ -87,7 +96,12 @@ export default function ActiveNavigationScreen({ route, navigation }) {
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.screen}>
       <SafeAreaView edges={['top']} style={styles.map}>
-        <CampusRouteMap points={result.geometry.coordinates} controlsHeight={controlsHeight} />
+        <CampusRouteMap
+          points={routeCoordinates}
+          controlsHeight={controlsHeight}
+          followLocation={navigating}
+          heading={heading}
+        />
         <View
           pointerEvents="box-none"
           style={styles.guidance}
@@ -102,7 +116,7 @@ export default function ActiveNavigationScreen({ route, navigation }) {
               hasLocation={Boolean(coordinate)}
               locating={locating}
               locationMessage={message}
-              guidance={coordinate && tracking?.tracker === tracker ? tracking?.guidance : null}
+              guidance={guidance}
             />
           </SlideIn>
         </View>

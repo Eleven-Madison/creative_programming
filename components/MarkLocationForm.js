@@ -20,7 +20,7 @@ const typeRows = [
 
 export default function MarkLocationForm({
   draft, onChange, onCancel, onSubmit, pending = false, error,
-  onAddPhoto, photoSupported = true, onRemovePhoto,
+  onAddPhoto, photoSupported = true, onRemovePhoto, sharing,
 }) {
   const [photoHint, setPhotoHint] = useState(false);
   const photos = draft.photos ?? [];
@@ -36,7 +36,6 @@ export default function MarkLocationForm({
         style={styles.scroll}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
       >
         <TextInput
           accessibilityLabel="Marker name"
@@ -115,6 +114,7 @@ export default function MarkLocationForm({
             <View pointerEvents="none" style={styles.plusVertical} />
           </Pressable>
         </View>
+        {sharing && <Text style={typography.caption}>People on this campus server can see the location and details. Photos stay on this device.</Text>}
         {photoHint && <Text accessibilityLiveRegion="polite" style={typography.caption}>Photo selection is unavailable in this preview.</Text>}
         {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
       </ScrollView>
@@ -125,11 +125,12 @@ export default function MarkLocationForm({
         >
           <Text style={styles.actionText}>Cancel</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Confirm marker"
+        <Pressable accessibilityRole="button" accessibilityLabel={sharing ? 'Share marker' : 'Save marker on this device'}
           accessibilityState={{ disabled: pending, busy: pending }} disabled={pending} onPress={onSubmit}
           style={({ pressed }) => [styles.action, styles.confirm, pressed && styles.pressed, pending && styles.disabled]}
         >
-          {pending ? <ActivityIndicator color={colors.text} accessibilityLabel="Saving marker" /> : <Text style={styles.actionText}>Confirm</Text>}
+          {pending ? <ActivityIndicator color={colors.text} accessibilityLabel="Saving marker" />
+            : <Text style={styles.actionText}>{sharing ? 'Share marker' : 'Save marker'}</Text>}
         </Pressable>
       </View>
     </View>
@@ -139,10 +140,10 @@ export default function MarkLocationForm({
 const styles = StyleSheet.create({
   form: {
     flex: 1, minHeight: 0, backgroundColor: colors.surface,
-    borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet, overflow: 'hidden',
+    overflow: 'hidden',
   },
   scroll: { flex: 1, minHeight: 0 },
-  content: { padding: spacing.xl, paddingTop: spacing.xl, gap: spacing.xl },
+  content: { padding: spacing.xl, paddingTop: spacing.sm, gap: spacing.xl },
   name: {
     ...typography.body, minHeight: sizes.touchTarget, backgroundColor: colors.selected,
     borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.sm,

@@ -15,6 +15,12 @@ const mapTools = [
     action: 'wristband',
   },
 ];
+const wristbandLabels = {
+  connected: 'Wristband connected, test vibration',
+  connecting: 'Connecting wristband',
+  disconnected: 'Connect wristband',
+  disconnecting: 'Disconnecting wristband',
+};
 
 const dragThreshold = 5;
 const edgeInset = spacing.lg;
@@ -33,8 +39,9 @@ function clampPosition(position, bounds, toolbarSize) {
 }
 
 export default function FloatingMapToolbar({
-  onCollectionPress, onMarkPress, marking, onCloseMarking, wristbandConnected = false,
+  onCollectionPress, onMarkPress, onWristbandPress, marking, onCloseMarking, wristbandStatus = 'disconnected',
 }) {
+  const wristbandBusy = wristbandStatus === 'connecting' || wristbandStatus === 'disconnecting';
   const [expanded, setExpanded] = useState(false);
   const [panelVisible, setPanelVisible] = useState(false);
   const [bounds, setBounds] = useState({ width: 0, height: 0 });
@@ -171,21 +178,25 @@ export default function FloatingMapToolbar({
           >
             <View style={styles.panelContents}>
               {mapTools.map(({ icon, background, label, action }) => {
-                const onPress = action === 'collection' ? onCollectionPress : action === 'mark' ? onMarkPress : undefined;
+                const onPress = { collection: onCollectionPress, mark: onMarkPress, wristband: onWristbandPress }[action];
                 const Tool = onPress ? Pressable : View;
                 const isWristband = action === 'wristband';
+                const disabled = isWristband && wristbandBusy;
+                const accessibilityState = action === 'mark' ? { selected: Boolean(marking) }
+                  : isWristband ? { busy: wristbandBusy, disabled } : undefined;
                 return (
                   <Tool
                     key={label}
-                    accessibilityLabel={isWristband ? (wristbandConnected ? 'Wristband connected' : 'Wristband disconnected') : label}
+                    accessibilityLabel={isWristband ? wristbandLabels[wristbandStatus] : label}
                     accessible
                     accessibilityRole={onPress ? 'button' : isWristband ? 'image' : undefined}
-                    accessibilityState={action === 'mark' ? { selected: Boolean(marking) } : undefined}
+                    accessibilityState={accessibilityState}
+                    disabled={disabled}
                     onPressIn={onPress ? () => { dragging.current = false; } : undefined}
                     onPress={onPress ? () => activateTool(onPress) : undefined}
                     style={styles.toolButton}
                   >
-                    {background && wristbandConnected && (
+                    {background && wristbandStatus === 'connected' && (
                       <Image source={background} resizeMode="contain" style={styles.watchBackground} />
                     )}
                     <Image
@@ -243,7 +254,7 @@ const styles = StyleSheet.create({
     elevation: 0,
   },
   panelContents: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     gap: toolbarGap,
     paddingTop: panelTopPadding,

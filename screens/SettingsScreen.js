@@ -1,11 +1,14 @@
-import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SettingLevel, SettingsCard } from '../components/SettingControls';
-import { mockSettingsProfile } from '../data/mock';
+import ProfileSettings from '../components/ProfileSettings';
+import BarrierServerSettings from '../components/BarrierServerSettings';
+import { connectWatch, disconnectWatch, subscribeToWatch, watchStatus } from '../services/campusWatch';
+import { playVoicePrompt } from '../services/voiceGuidance';
 import { colors, radii, sizes, spacing, typography } from '../theme';
 
-const profileIcon = require('../assets/Personalise.png');
 const voiceLanguages = [
   { value: 'en-US', label: 'English (US)' },
   { value: 'en-GB', label: 'English (UK)' },
@@ -18,6 +21,12 @@ const markerContrastOptions = [
   { value: 'standard', label: 'Standard' },
   { value: 'high', label: 'High contrast' },
 ];
+const wristbandStatusLabels = {
+  connected: 'Connected',
+  connecting: 'Connecting…',
+  disconnected: 'Disconnected',
+  disconnecting: 'Disconnecting…',
+};
 
 function SettingChoices({ label, options, value, onChange }) {
   return (
@@ -41,10 +50,43 @@ function SettingChoices({ label, options, value, onChange }) {
   );
 }
 
-export default function SettingsScreen({ preferences, onPreferenceChange, onBack }) {
+export default function SettingsScreen({ preferences, onPreferenceChange, onBack, userProfile, barrierFeed, communityStatus }) {
   const [languageOpen, setLanguageOpen] = useState(false);
+  const [previewError, setPreviewError] = useState(false);
+  const cancelPreview = useRef(null);
+  const [wristbandError, setWristbandError] = useState('');
+  const wristbandStatus = useSyncExternalStore(subscribeToWatch, watchStatus);
+  const wristbandConnected = wristbandStatus === 'connected';
+  const wristbandBusy = wristbandStatus === 'connecting' || wristbandStatus === 'disconnecting';
+  const { volume, voiceEnabled, voiceLanguage: language } = preferences;
   const voiceLanguage = voiceLanguages.find(({ value }) => value === preferences.voiceLanguage)
     ?? voiceLanguages[0];
+  const canPreview = voiceEnabled && volume > 0;
+
+  useFocusEffect(useCallback(() => () => { cancelPreview.current?.(); }, []));
+  useEffect(() => {
+    setPreviewError(false);
+    return () => { cancelPreview.current?.(); };
+  }, [language, voiceEnabled, volume]);
+
+  function previewVoice() {
+    setPreviewError(false);
+    cancelPreview.current = playVoicePrompt('This is a preview of Ableway voice guidance.', {
+      volume, voiceLanguage: language,
+    }, () => setPreviewError(true));
+  }
+
+  async function toggleWristband() {
+    const status = watchStatus();
+    if (status !== 'connected' && status !== 'disconnected') return;
+    setWristbandError('');
+    try {
+      if (status === 'connected') await disconnectWatch();
+      else await connectWatch();
+    } catch (error) {
+      setWristbandError(error.message);
+    }
+  }
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -54,16 +96,13 @@ export default function SettingsScreen({ preferences, onPreferenceChange, onBack
         </Pressable>
         <Text accessibilityRole="header" style={typography.title}>Settings</Text>
       </View>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.profileBlock}>
-          <View style={styles.profile}>
-            <Image accessible={false} source={profileIcon} resizeMode="contain" style={styles.avatar} />
-            <Text style={typography.title}>{mockSettingsProfile.name}</Text>
-          </View>
-          <Text style={styles.greeting}>
-            Good morning, {mockSettingsProfile.name}! Ableway is here to make your day easier.
-          </Text>
-        </View>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        {userProfile.loading ? (
+          <Text accessibilityLiveRegion="polite" style={typography.caption}>Loading profile…</Text>
+        ) : (
+          <ProfileSettings profile={userProfile.profile} onSave={userProfile.saveProfile} />
+        )}
+        <BarrierServerSettings feed={barrierFeed} communityStatus={communityStatus} />
         <SettingsCard>
           <View style={styles.voiceRow}>
             <View style={styles.inlineSetting}>
@@ -101,6 +140,20 @@ export default function SettingsScreen({ preferences, onPreferenceChange, onBack
             value={preferences.volume}
             onChange={(value) => onPreferenceChange('volume', value)}
           />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canPreview }}
+            disabled={!canPreview}
+            onPress={previewVoice}
+            style={[styles.choice, styles.preview, !canPreview && styles.disabled]}
+          >
+            <Text style={typography.button}>Test voice</Text>
+          </Pressable>
+          {previewError && (
+            <Text accessibilityLiveRegion="polite" style={typography.caption}>
+              Could not play a voice preview. Check that text-to-speech is available on this device.
+            </Text>
+          )}
         </SettingsCard>
         <SettingsCard title="Marker size">
           <SettingChoices
@@ -121,19 +174,26 @@ export default function SettingsScreen({ preferences, onPreferenceChange, onBack
         <SettingsCard title="Smart wristband">
           <View style={styles.deviceRow}>
             <View style={styles.device}>
-              <Text style={typography.button}>{mockSettingsProfile.wristband}</Text>
-              <Text style={typography.caption}>
-                {preferences.wristbandConnected ? 'Demo device connected' : 'Demo device disconnected'}
+              <Text style={typography.button}>CampusWatch</Text>
+              <Text accessibilityLiveRegion="polite" style={typography.caption}>
+                {wristbandStatusLabels[wristbandStatus]}
               </Text>
             </View>
             <Pressable
               accessibilityRole="button"
-              onPress={() => onPreferenceChange('wristbandConnected', !preferences.wristbandConnected)}
-              style={[styles.choice, preferences.wristbandConnected && styles.checkedChoice]}
+              disabled={wristbandBusy}
+              accessibilityState={{ busy: wristbandBusy, disabled: wristbandBusy }}
+              onPress={toggleWristband}
+              style={[styles.choice, wristbandConnected && styles.checkedChoice, wristbandBusy && styles.disabled]}
             >
-              <Text style={typography.button}>{preferences.wristbandConnected ? 'Disconnect' : 'Connect'}</Text>
+              <Text style={typography.button}>
+                {wristbandConnected || wristbandStatus === 'disconnecting' ? 'Disconnect' : 'Connect'}
+              </Text>
             </Pressable>
           </View>
+          {!!wristbandError && (
+            <Text accessibilityLiveRegion="polite" style={typography.caption}>{wristbandError}</Text>
+          )}
           <SettingLevel
             label="Vibration strength"
             value={preferences.vibrationStrength}
@@ -164,16 +224,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center', width: '100%', maxWidth: sizes.controlsMaxWidth,
     padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.lg,
   },
-  profile: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingVertical: spacing.sm,
-  },
-  profileBlock: { gap: spacing.xs },
-  greeting: {
-    ...typography.body,
-    color: colors.placeholder,
-    marginLeft: spacing.xl,
-  },
-  avatar: { width: sizes.settingsAvatar, height: sizes.settingsAvatar },
   voiceRow: {
     flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center',
     justifyContent: 'space-between', gap: spacing.sm,
@@ -185,6 +235,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm, borderRadius: radii.control, backgroundColor: colors.selected,
   },
   checkedChoice: { backgroundColor: colors.settingsSelection },
+  preview: { alignSelf: 'flex-start' },
+  disabled: { opacity: 0.45 },
   deviceRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
   device: {
     flexGrow: 1, padding: spacing.md, gap: spacing.xs, borderRadius: radii.control,

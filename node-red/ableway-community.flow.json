@@ -1,0 +1,72 @@
+[
+  {
+    "id": "ableway_community_tab",
+    "type": "tab",
+    "label": "Ableway · Community",
+    "info": "Shared campus markers and reviews. Requires the ablewayCommunity context store."
+  },
+  {
+    "id": "ableway_community_get",
+    "type": "http in",
+    "z": "ableway_community_tab",
+    "name": "GET community",
+    "url": "/ableway/community",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 120,
+    "wires": [
+      [
+        "ableway_community_handler"
+      ]
+    ]
+  },
+  {
+    "id": "ableway_community_post",
+    "type": "http in",
+    "z": "ableway_community_tab",
+    "name": "POST community",
+    "url": "/ableway/community",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 180,
+    "wires": [
+      [
+        "ableway_community_handler"
+      ]
+    ]
+  },
+  {
+    "id": "ableway_community_handler",
+    "type": "function",
+    "z": "ableway_community_tab",
+    "name": "Validate and store shared posts",
+    "func": "const campusPointIds = [\"M001\",\"M002\",\"M003\",\"R001\",\"R002\",\"R003-1\",\"R003-2\",\"R004\",\"R005\",\"R006\",\"H001\",\"H002\",\"H003\",\"H004\",\"H005\",\"H007-1\",\"H007-2\",\"H008\",\"B001\",\"T001\",\"T002\",\"T003\",\"T004\",\"T005\",\"H006\"];\nconst campusBounds = [108.64732,34.25227,108.65614,34.25897];\nconst maxCommentLength = 500;\nconst communityLimits = { markers: 300, reviews: 3000 };\nconst idPattern = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}$/;\nconst markerTypes = ['steps', 'steep-slope', 'narrow-path', 'uneven-road', 'warning',\n  'accessibility', 'bicycle-lane', 'tactile-paving'];\n\nfunction normalizeCommunityItem(kind, item, bounds) {\n  if (!item || typeof item.id !== 'string' || !idPattern.test(item.id)) return null;\n  const { id } = item;\n  if (kind === 'review') {\n    const { pointId, author, text, createdAt } = item;\n    if (typeof pointId !== 'string' || !idPattern.test(pointId) ||\n      typeof author !== 'string' || !author.trim() || author.length > 40 ||\n      typeof text !== 'string' || !text.trim() || text.length > maxCommentLength ||\n      !Number.isInteger(createdAt) || createdAt < 0 || !Number.isFinite(new Date(createdAt).getTime())) return null;\n    return { id, pointId, author: author.trim(), text: text.trim(), createdAt };\n  }\n  if (kind !== 'marker' || !id.startsWith('local-marker-')) return null;\n  const { name, description, barrierType, mapCoordinate } = item;\n  if (typeof name !== 'string' || !name.trim() || name.length > 100 ||\n    typeof description !== 'string' || description.length > 1500 ||\n    !markerTypes.includes(barrierType) || !Array.isArray(mapCoordinate) ||\n    mapCoordinate.length !== 2 || !mapCoordinate.every(Number.isFinite)) return null;\n  const [longitude, latitude] = mapCoordinate;\n  if (longitude < bounds[0] || longitude > bounds[2] || latitude < bounds[1] || latitude > bounds[3]) return null;\n  return { id, name: name.trim(), description: description.trim(), barrierType, mapCoordinate: [longitude, latitude] };\n}\n\n// This body runs inside a Node-RED Function node. The generator inserts the dataset and validation helpers.\nfunction respond(status, data) {\n  msg.statusCode = status;\n  msg.headers = {\n    'Content-Type': 'application/json; charset=utf-8',\n    'Cache-Control': 'no-store',\n    'Access-Control-Allow-Origin': '*',\n  };\n  msg.payload = data ? { schemaVersion: 1, ...data } : '';\n  return msg;\n}\n\nconst storeName = 'ablewayCommunity';\nconst storageKey = 'communityV1';\ntry {\n  const data = context.get(storageKey, storeName) ?? { markers: [], reviews: [] };\n  if (msg.req.method === 'GET') return respond(200, data);\n\n  let payload = msg.payload;\n  if (typeof payload === 'string') {\n    if (payload.length > 10000) return respond(413, { error: 'Post is too large.' });\n    try { payload = JSON.parse(payload); }\n    catch { return respond(400, { error: 'Expected a JSON post.' }); }\n  }\n  const { kind, item } = payload ?? {};\n  const input = normalizeCommunityItem(kind, item, campusBounds);\n  if (!input) return respond(400, { error: 'Invalid marker or comment.' });\n  if (kind === 'review' && !campusPointIds.includes(input.pointId) &&\n      !data.markers.some(marker => marker.id === input.pointId)) {\n    return respond(404, { error: 'This point is not shared on the campus server.' });\n  }\n\n  const key = kind === 'marker' ? 'markers' : 'reviews';\n  const existing = data[key].find(entry => entry.id === input.id);\n  if (existing) {\n    if (JSON.stringify(existing) !== JSON.stringify(input)) {\n      return respond(409, { error: 'This post ID has already been used.' });\n    }\n    return respond(200, { item: existing });\n  }\n  if (data[key].length >= communityLimits[key]) return respond(507, { error: 'Community storage is full.' });\n  context.set(storageKey, { ...data, [key]: [...data[key], input] }, storeName);\n  return respond(201, { item: input });\n} catch (error) {\n  node.error(error.message);\n  return respond(503, { error: 'Community storage unavailable.' });\n}\n",
+    "outputs": 1,
+    "timeout": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 440,
+    "y": 180,
+    "wires": [
+      [
+        "ableway_community_response"
+      ]
+    ]
+  },
+  {
+    "id": "ableway_community_response",
+    "type": "http response",
+    "z": "ableway_community_tab",
+    "name": "Return community data",
+    "statusCode": "",
+    "headers": {},
+    "x": 730,
+    "y": 180,
+    "wires": []
+  }
+]

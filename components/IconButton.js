@@ -1,7 +1,7 @@
 import { Image, Pressable, StyleSheet } from 'react-native';
 import { radii, sizes } from '../theme';
 
-export default function IconButton({ icon, label, iconSize, onPress, selected, style }) {
+export default function IconButton({ icon, label, iconSize, iconStyle, onPress, selected, style }) {
   const disabled = !onPress;
 
   return (
@@ -16,8 +16,8 @@ export default function IconButton({ icon, label, iconSize, onPress, selected, s
       <Image
         accessible={false}
         source={icon}
-        resizeMode="contain"
-        style={{ width: iconSize, height: iconSize }}
+        resizeMode={iconStyle ? "cover" : "contain"}
+        style={[{ width: iconSize, height: iconSize }, iconStyle]}
       />
     </Pressable>
   );

@@ -4,6 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { CollectionBackIcon, CollectionIconButton } from '../components/CollectionControls';
 import CollectionLocationMap from '../components/CollectionLocationMap';
 import CollectionPhotoGallery from '../components/CollectionPhotoGallery';
+import PointReviews from '../components/PointReviews';
 import { campusPoints } from '../data/campus-points';
 import { mockCollection } from '../data/mockCollection';
 import { getCollectionTrip } from '../services/collectionDestination.mjs';
@@ -11,8 +12,8 @@ import { collectionDetailTheme, collectionTheme, colors, floatingShadow, radii, 
 
 const geojson = require('../data/milan_building_area_v2.geojson');
 
-export default function CollectionDetailScreen({ route, navigation, collection }) {
-  const point = campusPoints.find(({ id }) => id === route.params?.pointId);
+export default function CollectionDetailScreen({ route, navigation, collection, points = campusPoints, reviews }) {
+  const point = points.find(({ id }) => id === route.params?.pointId);
   // Keep the page visible even if its star is toggled off while viewing it.
   const item = collection.items.find(entry => entry.pointId === point?.id)
     ?? mockCollection.find(entry => entry.pointId === point?.id);
@@ -28,7 +29,7 @@ export default function CollectionDetailScreen({ route, navigation, collection }
         <CollectionIconButton label="Back to collection" onPress={back}><CollectionBackIcon /></CollectionIconButton>
         <Text accessibilityRole="header" numberOfLines={2} style={styles.headerTitle}>{name}</Text>
       </View>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <View style={styles.card}>
           {point ? (
             <>
@@ -39,6 +40,7 @@ export default function CollectionDetailScreen({ route, navigation, collection }
               </View>
               <CollectionPhotoGallery key={point.id} point={point} />
               {!!point.description && <Text style={collectionDetailTheme.typography.body}>{point.description}</Text>}
+              <PointReviews key={point.id} pointId={point.id} reviews={reviews} />
             </>
           ) : (
             <View style={styles.empty}>

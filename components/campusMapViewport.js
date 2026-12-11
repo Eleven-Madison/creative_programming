@@ -108,14 +108,17 @@ export function visibleLabels(labels, toScreen, viewport, markers, zoom, {
   }
   const result = [];
 
-  for (const { text, shortText, kind, priority, anchors } of labels) {
+  for (const [labelIndex, label] of labels.entries()) {
+    const { text, shortText, kind, priority, anchors } = label;
     if (priority < 40 && width < 600 && zoom < 1.5) continue;
     const isRoad = kind === 'road';
     const name = shortText && width < 600 && zoom < 1.9 ? shortText : text;
     const fontSize = isRoad ? 11 : 13;
     const halfWidth = name.length * fontSize * (isRoad ? 0.27 : 0.28) + 4;
     const halfHeight = fontSize / 2 + 3;
-    const offsets = isRoad ? [[0, 0]] : [[0, 0], [0, -17], [0, 17], [-18, 0], [18, 0], [0, -29], [0, 29]];
+    const offsets = isRoad ? [[0, 0]]
+      : kind === 'poi' ? [[0, -16], [0, 16], [0, -29], [0, 29]]
+        : [[0, 0], [0, -17], [0, 17], [-18, 0], [18, 0], [0, -29], [0, 29]];
     for (const anchor of anchors) {
       const point = toScreen(anchor);
       const angle = anchor.angle ?? 0;
@@ -131,7 +134,7 @@ export function visibleLabels(labels, toScreen, viewport, markers, zoom, {
         if (box.left < 8 || box.right > width - 8 || box.top < Math.max(isHome ? 82 : 8, topInset + 4) ||
           box.bottom > height - (isHome ? 93 : 20) || occupied.some(other => overlaps(box, other))) continue;
         occupied.push(box);
-        result.push({ name, x, y, angle, fontSize, isRoad, kind });
+        result.push({ labelIndex, name, x, y, angle, fontSize, isRoad, kind, anchor: point });
         placed = true;
         break;
       }

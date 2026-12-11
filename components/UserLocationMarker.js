@@ -5,8 +5,28 @@ import { colors, floatingShadow, radii, sizes, spacing, typography } from '../th
 const userIcon = require('../assets/User.png');
 export const userLocationMarkerRadius = sizes.userLocationMarker / 2;
 
-export default function UserLocationMarker({ point }) {
+export default function UserLocationMarker({ point, heading = null, trackHeading = false }) {
   if (!point) return null;
+  const position = { left: point.x - userLocationMarkerRadius, top: point.y - userLocationMarkerRadius };
+  if (trackHeading && heading === null) {
+    return (
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel="Your location"
+        pointerEvents="none"
+        style={[styles.marker, position, styles.dotContainer]}
+      >
+        <View style={styles.dot} />
+      </View>
+    );
+  }
+  // The circle in User.png is below the image midpoint. Pin it to the GPS
+  // position and rotate around it so turning the phone doesn't move the dot.
+  const arrowAnchorY = sizes.userLocationMarker * 0.63;
+  const arrowPosition = heading === null
+    ? position
+    : { left: position.left, top: point.y - arrowAnchorY };
   return (
     <Image
       source={userIcon}
@@ -14,7 +34,11 @@ export default function UserLocationMarker({ point }) {
       accessibilityLabel="Your location"
       pointerEvents="none"
       resizeMode="contain"
-      style={[styles.marker, { left: point.x - userLocationMarkerRadius, top: point.y - userLocationMarkerRadius }]}
+      style={[
+        styles.marker,
+        arrowPosition,
+        heading !== null && { transformOrigin: '50% 63%', transform: [{ rotate: heading + 'deg' }] },
+      ]}
     />
   );
 }
@@ -57,6 +81,8 @@ const styles = StyleSheet.create({
     width: sizes.userLocationMarker,
     height: sizes.userLocationMarker,
   },
+  dotContainer: { alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#3274F9', borderColor: '#FFF', borderWidth: 3 },
   button: {
     width: sizes.touchTarget,
     height: sizes.touchTarget,

@@ -17,6 +17,11 @@ const palette = {
   ground: '#F1F3ED',
   green: '#DCE7D7',
   greenEdge: '#BCCFB9',
+  water: '#B5D9E5',
+  waterEdge: '#86B5C6',
+  parking: '#E7E3D8',
+  parkingEdge: '#B8AE9B',
+  landmarkDot: '#735842',
   building: '#BAC9D6',
   buildingEdge: '#627D92',
   road: '#FFFCF6',
@@ -70,11 +75,12 @@ function MapButton({ label, disabled = false, onPress, size = sizes.touchTarget,
 export default function CampusRouteMap({
   points = noRoute, controlsHeight = 0, onBackgroundPress, onInteractionChange,
   isHome = false, renderMarkers, markerCoordinates = noRoute, controlsHidden = false,
-  mapOnly = false, onCenterCoordinateChange,
+  mapOnly = false, onCenterCoordinateChange, followLocation = false, heading = null, trackHeading = followLocation,
 }) {
   const hideControls = controlsHidden || mapOnly;
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [camera, setCamera] = useState(CENTERED_CAMERA);
+  const [following, setFollowing] = useState(true);
   const { coordinate, message, locating, locate } = useCampusLocation();
   const gesture = useRef(null);
   const latest = useRef(null);
@@ -87,7 +93,10 @@ export default function CampusRouteMap({
     projectedRoute,
   });
 
-  useEffect(() => setCamera(CENTERED_CAMERA), [points]);
+  useEffect(() => {
+    setCamera(CENTERED_CAMERA);
+    setFollowing(true);
+  }, [points]);
 
   function updateCamera(ratio, from, to) {
     const scaledContent = {
@@ -105,19 +114,22 @@ export default function CampusRouteMap({
     const { frame: currentFrame, viewport: currentViewport } = latest.current;
     if (!currentFrame.scale) return;
     const point = map.project(location);
-    setCamera(previous => constrainMapCamera(
-      centerMapCamera(currentFrame, previous, point),
-      currentViewport,
-      {
+    setCamera(previous => {
+      const centered = centerMapCamera(currentFrame, previous, point);
+      return followLocation ? centered : constrainMapCamera(centered, currentViewport, {
         width: map.contentSize.width * currentFrame.scale,
         height: map.contentSize.height * currentFrame.scale,
-      },
-    ));
+      });
+    });
   }
 
   useLayoutEffect(() => {
     latest.current = { frame, viewport, updateCamera, onBackgroundPress, onInteractionChange };
   });
+
+  useLayoutEffect(() => {
+    if (followLocation && following && coordinate) centerOnLocation(coordinate);
+  }, [followLocation, following, coordinate, frame.scale, frame.originX, frame.originY]);
 
   const panResponder = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
@@ -153,6 +165,7 @@ export default function CampusRouteMap({
       }
       const movement = Math.hypot(next.x - previous.x, next.y - previous.y);
       if (next.count === 1 && !current.moved && movement < moveThreshold) return;
+      setFollowing(false);
       current.position = next;
       current.moved = true;
       const from = { x: previous.x - current.centerX, y: previous.y - current.centerY };
@@ -228,6 +241,8 @@ export default function CampusRouteMap({
             <ShapeLayer paths={map.paths.roads} fill="none" stroke={palette.roadEdge} strokeWidth={7} />
             <ShapeLayer paths={map.paths.roads} fill="none" stroke={palette.road} strokeWidth={5} />
             <ShapeLayer paths={map.paths.footways} fill="none" stroke={palette.footway} strokeWidth={2.25} />
+            <ShapeLayer paths={map.paths.parking} fill={palette.parking} stroke={palette.parkingEdge} strokeWidth={1} />
+            <ShapeLayer paths={map.paths.water} fill={palette.water} stroke={palette.waterEdge} strokeWidth={1} />
             <ShapeLayer paths={map.paths.buildings} fill={palette.building} stroke={palette.buildingEdge} strokeWidth={1.25} />
           </G>
           {first && (
@@ -241,7 +256,7 @@ export default function CampusRouteMap({
               strokeLinejoin="round" strokeLinecap="round"
             />
           )}
-          {labels.map(({ name, x, y, angle, fontSize, isRoad, kind }) => {
+          {labels.map(({ name, x, y, angle, fontSize, isRoad, kind, anchor }) => {
             const textProps = {
               x, y, fontSize, fontWeight: isRoad ? '500' : '700',
               alignmentBaseline: 'middle', textAnchor: 'middle',
@@ -249,6 +264,7 @@ export default function CampusRouteMap({
             const fill = isRoad || kind === 'area' ? palette.streetText : palette.landmarkText;
             return (
               <G key={name} transform={angle ? `rotate(${angle} ${x} ${y})` : undefined}>
+                {kind === 'poi' && <Circle cx={anchor.x} cy={anchor.y} r={3.5} fill={palette.landmarkDot} stroke="#FFF" strokeWidth={1.5} />}
                 <MapText {...textProps} fill="#FFF" stroke="#FFF" strokeWidth={2.5} strokeLinejoin="round">{name}</MapText>
                 <MapText {...textProps} fill={fill}>{name}</MapText>
               </G>
@@ -278,7 +294,7 @@ export default function CampusRouteMap({
           })}
         </View>
       )}
-      {userPoint && <UserLocationMarker point={userPoint} />}
+      {userPoint && <UserLocationMarker point={userPoint} heading={heading} trackHeading={trackHeading} />}
       {scale > 0 && !hideControls && (
         <View style={[styles.controls, isHome ? styles.homeControls : styles.standardControls, frame.compactControls && styles.compactControls]}>
           <MapButton size={isHome ? sizes.mapControlButton : sizes.touchTarget} label="Zoom in" disabled={camera.zoom >= MAP_ZOOM.max} onPress={() => updateCamera(MAP_ZOOM.step)}>
@@ -287,17 +303,23 @@ export default function CampusRouteMap({
           <MapButton size={isHome ? sizes.mapControlButton : sizes.touchTarget} label="Zoom out" disabled={camera.zoom <= MAP_ZOOM.min} onPress={() => updateCamera(1 / MAP_ZOOM.step)}>
             <Text style={[styles.buttonText, isHome && styles.homeButtonText]}>−</Text>
           </MapButton>
-          <MapButton size={isHome ? sizes.mapControlButton : sizes.touchTarget} label={points.length ? 'Fit route' : 'Reset map view'} onPress={() => setCamera(CENTERED_CAMERA)}>
+          <MapButton size={isHome ? sizes.mapControlButton : sizes.touchTarget} label={points.length ? 'Fit route' : 'Reset map view'} onPress={() => {
+            setFollowing(false);
+            setCamera(CENTERED_CAMERA);
+          }}>
             <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={colors.text} strokeWidth={1.5}>
               <Circle cx={12} cy={12} r={isHome ? 7 : 6} />
               <Path d={isHome ? 'M12 1v4m0 14v4M1 12h4m14 0h4' : 'M12 2v4m0 12v4M2 12h4m12 0h4'} strokeLinecap="round" />
             </Svg>
           </MapButton>
           <UserLocationButton size={isHome ? sizes.mapControlButton : sizes.touchTarget}
-            locating={locating} onPress={() => locate(centerOnLocation)} />
+            locating={locating} onPress={() => {
+              setFollowing(true);
+              locate(centerOnLocation);
+            }} />
         </View>
       )}
-      {!hideControls && <UserLocationFeedback message={message} style={isHome ? styles.homeFeedback : frame.compactControls && styles.compactFeedback} />}
+      {!hideControls && !followLocation && <UserLocationFeedback message={message} style={isHome ? styles.homeFeedback : frame.compactControls && styles.compactFeedback} />}
       <View pointerEvents="none" style={styles.attributionArea}>
         <Text style={styles.attribution}>{geojson.attribution} · ODbL</Text>
       </View>
@@ -306,7 +328,7 @@ export default function CampusRouteMap({
 }
 
 const styles = StyleSheet.create({
-  map: { ...StyleSheet.absoluteFillObject, backgroundColor: palette.ground, overflow: 'hidden' },
+  map: { ...StyleSheet.absoluteFill, backgroundColor: palette.ground, overflow: 'hidden' },
   controls: {
     ...floatingShadow,
     position: 'absolute',

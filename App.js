@@ -5,10 +5,14 @@ import { useState } from 'react';
 import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import CampusRouteMap from './components/CampusRouteMap';
-import { campusPoints } from './data/campus-points';
 import { CampusLocationProvider } from './hooks/useCampusLocation';
 import useCollection from './hooks/useCollection';
 import useLocalMarkers from './hooks/useLocalMarkers';
+import useProfile from './hooks/useProfile';
+import usePointReviews from './hooks/usePointReviews';
+import useBarrierFeed from './hooks/useBarrierFeed';
+import useCommunityFeed from './hooks/useCommunityFeed';
+import useVoicePreferences from './hooks/useVoicePreferences';
 import { ReducedMotionContext, useSystemReducedMotion } from './hooks/useReducedMotion';
 import ActiveNavigationScreen from './screens/ActiveNavigationScreen';
 import BarrierInfoScreen from './screens/BarrierInfoScreen';
@@ -33,12 +37,8 @@ function MapPreviewScreen() {
 }
 
 const defaultPreferences = {
-  voiceEnabled: true,
-  voiceLanguage: 'en-US',
-  volume: 30,
   markerSize: 'standard',
   markerContrast: 'standard',
-  wristbandConnected: false,
   vibrationStrength: 30,
   vibrationFrequency: 30,
 };
@@ -80,11 +80,20 @@ export default function App() {
 
 function CampusApp() {
   const [preferences, setPreferences] = useState(defaultPreferences);
+  const { voicePreferences, updateVoicePreference } = useVoicePreferences();
   const reduceMotion = useSystemReducedMotion();
-  const collection = useCollection();
-  const localMarkers = useLocalMarkers();
+  const barrierFeed = useBarrierFeed();
+  const community = useCommunityFeed(barrierFeed.address);
+  const collection = useCollection(barrierFeed.points);
+  const localMarkers = useLocalMarkers(community);
+  const userProfile = useProfile();
+  const reviews = usePointReviews(userProfile.profile.name, community, barrierFeed.points);
 
   function updatePreference(key, value) {
+    if (Object.hasOwn(voicePreferences, key)) {
+      updateVoicePreference(key, value);
+      return;
+    }
     setPreferences((previous) => ({ ...previous, [key]: value }));
   }
 
@@ -111,14 +120,15 @@ function CampusApp() {
               {({ navigation }) => (
                 <HomeScreen
                   renderMap={renderHomeMap}
-                  barriers={campusPoints}
+                  barriers={barrierFeed.points}
                   localMarkers={localMarkers.points}
                   onSaveMarker={localMarkers.saveMarker}
+                  shareMarkers={community.enabled}
                   markerSize={preferences.markerSize}
                   markerContrast={preferences.markerContrast}
-                  wristbandConnected={preferences.wristbandConnected}
                   collection={collection}
-                  onBarrierDetails={(locationId, barrierType) => navigation.navigate('BarrierInfo', { locationId, barrierType })}
+                  profile={userProfile.profile}
+                  reviews={reviews}
                   onProfilePress={() => navigation.navigate('Settings')}
                   onCollectionPress={() => navigation.navigate('Collection')}
                   onRouteRequest={(trip) => navigation.navigate('NavMap', trip)}
@@ -141,28 +151,35 @@ function CampusApp() {
             </Stack.Screen>
             <Stack.Screen name="CollectionDetail" options={{ headerShown: false }}>
               {({ navigation, route }) => (
-                <CollectionDetailScreen navigation={navigation} route={route} collection={collection} />
+                <CollectionDetailScreen navigation={navigation} route={route} collection={collection}
+                  points={barrierFeed.points} reviews={reviews} />
               )}
             </Stack.Screen>
             <Stack.Screen
               name="NavMap"
-              component={NavMapScreen}
               options={{ title: 'Route Search', headerShown: false }}
-            />
+            >
+              {props => <NavMapScreen {...props} points={barrierFeed.points} />}
+            </Stack.Screen>
             <Stack.Screen
               name="ActiveNavigation"
-              component={ActiveNavigationScreen}
               options={{ title: 'Active Navigation', headerShown: false }}
-            />
+            >
+              {props => <ActiveNavigationScreen {...props} voicePreferences={voicePreferences} />}
+            </Stack.Screen>
             <Stack.Screen name="BarrierInfo" options={{ title: 'Barrier Information' }}>
               {({ navigation, route }) => (
-                <BarrierInfoScreen navigation={navigation} route={route} collection={collection} localMarkers={localMarkers.points} />
+                <BarrierInfoScreen navigation={navigation} route={route} collection={collection}
+                  localMarkers={localMarkers.points} points={barrierFeed.points} reviews={reviews} />
               )}
             </Stack.Screen>
             <Stack.Screen name="Settings" options={{ title: 'Settings', headerShown: false }}>
               {({ navigation }) => (
                 <SettingsScreen
-                  preferences={preferences}
+                  preferences={{ ...preferences, ...voicePreferences }}
+                  userProfile={userProfile}
+                  barrierFeed={barrierFeed}
+                  communityStatus={community.status}
                   onPreferenceChange={updatePreference}
                   onBack={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home')}
                 />
